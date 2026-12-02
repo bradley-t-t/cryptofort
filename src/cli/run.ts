@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
@@ -164,19 +164,26 @@ function missingValue(option: string): never {
  */
 export function loadEnvFile(given: string, target: NodeJS.ProcessEnv = process.env): void {
   const path = given.startsWith('~/') ? join(homedir(), given.slice(2)) : given;
-  let mode: number;
+  let fd: number;
   try {
-    mode = statSync(path).mode;
+    fd = openSync(path, 'r');
   } catch {
     throw new Error(`cryptofort run: no env file at ${path}`);
   }
-  if (process.platform !== 'win32' && (mode & 0o077) !== 0) {
-    throw new Error(
-      `cryptofort run: ${path} can be read by other users; chmod 600 it, and treat the key ` +
-        `in it as exposed if anyone else could have read it`,
-    );
+  // The mode is checked on the open descriptor and the text read from it, so the
+  // file checked is the file read even if the path is swapped in between.
+  try {
+    const { mode } = fstatSync(fd);
+    if (process.platform !== 'win32' && (mode & 0o077) !== 0) {
+      throw new Error(
+        `cryptofort run: ${path} can be read by other users; chmod 600 it, and treat the key ` +
+          `in it as exposed if anyone else could have read it`,
+      );
+    }
+    Object.assign(target, parseEnv(readFileSync(fd, 'utf8')));
+  } finally {
+    closeSync(fd);
   }
-  Object.assign(target, parseEnv(readFileSync(path, 'utf8')));
 }
 
 /**
