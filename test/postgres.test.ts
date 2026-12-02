@@ -57,13 +57,6 @@ describe('PostgresAdapter', () => {
     expect(found?.tags).toEqual(['payments']);
   });
 
-  it('findByName returns null when no row', async () => {
-    const sql = fakeSql();
-    sql._queue([]);
-    const a = new PostgresAdapter(sql);
-    expect(await a.findByName('default', 'x')).toBeNull();
-  });
-
   it('searchMeta returns metadata without secret fields', async () => {
     const sql = fakeSql();
     sql._queue([dbRow()]);

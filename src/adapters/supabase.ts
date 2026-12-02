@@ -9,93 +9,13 @@ import {
   POSTGRES_TABLE_DDL,
   TABLE,
 } from './schema.js';
-
-interface DbRow {
-  id: string;
-  namespace: string;
-  name: string;
-  description: string | null;
-  tags: string[];
-  provider: string | null;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-  last_accessed_at: string | null;
-  expires_at: string | null;
-  secret_ciphertext: string;
-  secret_iv: string;
-  secret_tag: string;
-  key_id: string;
-}
+import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
 
 const META_COLUMNS =
   'id, namespace, name, description, tags, provider, metadata, created_at, updated_at, last_accessed_at, expires_at';
 
-function toMeta(r: DbRow): CredentialMeta {
-  return {
-    id: r.id,
-    namespace: r.namespace,
-    name: r.name,
-    description: r.description,
-    tags: r.tags ?? [],
-    provider: r.provider,
-    metadata: r.metadata ?? {},
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-    lastAccessedAt: r.last_accessed_at,
-    expiresAt: r.expires_at,
-  };
-}
-
-function toRecord(r: DbRow): SealedRecord {
-  return {
-    ...toMeta(r),
-    secretCiphertext: r.secret_ciphertext,
-    secretIv: r.secret_iv,
-    secretTag: r.secret_tag,
-    keyId: r.key_id,
-  };
-}
-
-function toDbInsert(row: SealedRecord): DbRow {
-  return {
-    id: row.id,
-    namespace: row.namespace,
-    name: row.name,
-    description: row.description,
-    tags: row.tags,
-    provider: row.provider,
-    metadata: row.metadata,
-    created_at: row.createdAt,
-    updated_at: row.updatedAt,
-    last_accessed_at: row.lastAccessedAt,
-    expires_at: row.expiresAt,
-    secret_ciphertext: row.secretCiphertext,
-    secret_iv: row.secretIv,
-    secret_tag: row.secretTag,
-    key_id: row.keyId,
-  };
-}
-
-function patchToDb(patch: Partial<SealedRecord>): Record<string, unknown> {
-  const map: Record<string, string> = {
-    description: 'description',
-    tags: 'tags',
-    provider: 'provider',
-    metadata: 'metadata',
-    updatedAt: 'updated_at',
-    lastAccessedAt: 'last_accessed_at',
-    expiresAt: 'expires_at',
-    secretCiphertext: 'secret_ciphertext',
-    secretIv: 'secret_iv',
-    secretTag: 'secret_tag',
-    keyId: 'key_id',
-  };
-  const out: Record<string, unknown> = {};
-  for (const [k, col] of Object.entries(map)) {
-    if (k in patch) out[col] = (patch as Record<string, unknown>)[k];
-  }
-  return out;
+function check(op: string, error: { message: string } | null): void {
+  if (error) throw new Error(`cryptofort: ${op} failed: ${error.message}`);
 }
 
 function isUndefinedTable(err: { code?: string; message?: string }): boolean {
@@ -181,17 +101,17 @@ export class SupabaseAdapter implements CredentialStore {
   }
 
   async insert(row: SealedRecord): Promise<void> {
-    const { error } = await this.client.from(TABLE).insert(toDbInsert(row));
-    if (error) throw new Error(`cryptofort: insert failed: ${error.message}`);
+    const { error } = await this.client.from(TABLE).insert(toRow(row));
+    check('insert', error);
   }
 
   async update(namespace: string, name: string, patch: Partial<SealedRecord>): Promise<void> {
     const { error } = await this.client
       .from(TABLE)
-      .update(patchToDb(patch))
+      .update(toPatch(patch))
       .eq('namespace', namespace)
       .eq('name', name);
-    if (error) throw new Error(`cryptofort: update failed: ${error.message}`);
+    check('update', error);
   }
 
   async findByName(namespace: string, name: string): Promise<SealedRecord | null> {
@@ -201,8 +121,8 @@ export class SupabaseAdapter implements CredentialStore {
       .eq('namespace', namespace)
       .eq('name', name)
       .maybeSingle();
-    if (error) throw new Error(`cryptofort: findByName failed: ${error.message}`);
-    return data ? toRecord(data as DbRow) : null;
+    check('findByName', error);
+    return data ? toRecord(data as PgRow) : null;
   }
 
   async searchMeta(query: string, opts: SearchOptions): Promise<CredentialMeta[]> {
@@ -221,8 +141,8 @@ export class SupabaseAdapter implements CredentialStore {
     q = q.order('name');
     if (opts.limit) q = q.limit(opts.limit);
     const { data, error } = await q;
-    if (error) throw new Error(`cryptofort: search failed: ${error.message}`);
-    return (data as DbRow[]).map(toMeta);
+    check('search', error);
+    return (data as PgRow[]).map(toMeta);
   }
 
   async listMeta(opts: ListOptions): Promise<CredentialMeta[]> {
@@ -235,7 +155,7 @@ export class SupabaseAdapter implements CredentialStore {
       .delete()
       .eq('namespace', namespace)
       .eq('name', name);
-    if (error) throw new Error(`cryptofort: remove failed: ${error.message}`);
+    check('remove', error);
   }
 
   async removeExpired(now: string): Promise<number> {
@@ -245,7 +165,7 @@ export class SupabaseAdapter implements CredentialStore {
       .not('expires_at', 'is', null)
       .lte('expires_at', now)
       .select('id');
-    if (error) throw new Error(`cryptofort: purge failed: ${error.message}`);
+    check('purge', error);
     return (data ?? []).length;
   }
 
@@ -255,6 +175,6 @@ export class SupabaseAdapter implements CredentialStore {
       .update({ last_accessed_at: new Date().toISOString() })
       .eq('namespace', namespace)
       .eq('name', name);
-    if (error) throw new Error(`cryptofort: touch failed: ${error.message}`);
+    check('touch', error);
   }
 }

@@ -62,6 +62,10 @@ open the vault. Every `CRYPTOFORT_*` variable and `SUPABASE_SERVICE_ROLE_KEY` ar
 removed, and nothing from `--env-file` is passed on. The command gets the
 credentials it was named, and nothing it could use to read the others.
 
+`PG*` variables such as `PGPASSWORD` are passed through to the command
+untouched. Put the vault database password in `CRYPTOFORT_POSTGRES_URL` rather
+than in `PGPASSWORD`.
+
 A credential you map onto one of those names on purpose is still set, because
 the named credentials are applied last. For example,
 `app-service-key=SUPABASE_SERVICE_ROLE_KEY` hands your app its own key.

@@ -1,11 +1,18 @@
 name: Publish package
 
 # Both registries get every release. npm carries the canonical unscoped name and
-# publishes through trusted publishing: no token is stored, npm trades this job's
-# OIDC identity for a one-time credential, and it signs provenance as it goes.
-# That needs this repository and publish.yml registered as the package's trusted
-# publisher on npmjs.com. GitHub Packages only accepts owner-scoped names and
-# authenticates with the built-in GITHUB_TOKEN.
+# publishes through trusted publishing: no token is stored, npm trades the npm
+# job's OIDC identity for a one-time credential, and it signs provenance as it
+# goes. That needs this repository and publish.yml registered as the package's
+# trusted publisher on npmjs.com, so this file keeps its name. GitHub Packages
+# only accepts owner-scoped names and authenticates with the built-in
+# GITHUB_TOKEN.
+#
+# Installing, building and testing run every dependency's scripts, so they run
+# in a job that holds no write permission. That job packs the tarball once, and
+# the two publish jobs only download it and publish it. Neither one checks out
+# the code or installs anything, so no dependency runs beside the OIDC or
+# package-write token.
 on:
   release:
     types: [published]
@@ -13,38 +20,73 @@ on:
 
 permissions:
   contents: read
-  packages: write
-  id-token: write
 
 jobs:
-  npm:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: cryptofort-*.tgz
+          if-no-files-found: error
+
+  npm:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or newer, and Node 22 ships npm 10.
       - run: npm install -g npm@11
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
-      - run: npm publish
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - run: npm publish ./cryptofort-*.tgz
 
   github-packages:
+    needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
-      - run: npm ci
-      - run: npm run build
-      # GitHub Packages requires the owner scope, so publish under the scoped name.
+      # npm 10, which Node 22 ships, runs the prepare script on publish even
+      # with --ignore-scripts. npm 11 honors the flag.
+      - run: npm install -g npm@11
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      # GitHub Packages requires the owner scope, so rename the packed copy
+      # rather than building a second one. The tarball unpacks into package/.
+      - run: tar -xzf cryptofort-*.tgz
       - run: npm pkg set name=@bradley-t-t/cryptofort
+        working-directory: package
       - run: npm pkg delete publishConfig.registry
-      - run: npm publish
+        working-directory: package
+      # The package is already built, and tsup is not installed here, so drop
+      # its prepare script and skip the rest. Removing prepare also keeps it out
+      # of the published package.json, where no consumer needs it.
+      - run: npm pkg delete scripts.prepare
+        working-directory: package
+      - run: npm publish --ignore-scripts
+        working-directory: package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -48,10 +48,16 @@ the tag check instead of returning the staging secret under the production name.
 Someone with write access to the table can destroy a record, but cannot
 substitute one for another and have it open.
 
-Records written before AAD binding existed were sealed without it, so `get`
-retries once without the AAD to keep them readable, and they pick up the binding
-the next time they are `put`. A tampered or swapped record fails the
-second attempt too, so the error still surfaces.
+Records sealed before AAD binding existed still open once without the binding.
+On that first successful read, CryptoFort reseals the record bound to its
+namespace and name and writes it back. This is best effort, and it also happens
+on a read-only MCP server. So each old record is upgraded the first time it is
+read. Until then, an old record copied onto another row by someone who can write
+the table would open there. A write that lands on a record while its first-read
+upgrade is under way can be overwritten by that upgrade, so migrate (read every
+record once) while nothing else writes to the vault. Once a vault is migrated,
+`new Vault({ ..., allowUnboundLegacy: false })` refuses unbound records
+outright.
 
 ## The permission model
 
@@ -222,7 +228,11 @@ worse than none:
   in backups, WAL, or unvacuumed pages is a property of your database.
 - **No protection from your backend's own credentials.** A Supabase service-role
   key is full database access by itself. A SQLite vault is as private as its
-  file permissions.
+  file permissions. CryptoFort creates a new SQLite file with mode 0600 and
+  prints a warning at start when an existing file is readable by group or others
+  (not on Windows). The default path `cryptofort.db` is relative to the
+  directory the process starts in, so set `CRYPTOFORT_SQLITE_PATH` to an
+  absolute path outside any repo.
 - **No defense once the key is out.** Everything above assumes
   `CRYPTOFORT_MASTER_KEY` is secret. It is the single point of failure by
   design, which is why it lives in exactly one place and never in the database.

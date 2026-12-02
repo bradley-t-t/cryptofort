@@ -33,7 +33,7 @@
  * filesystem locations, where a space or an accented directory name is ordinary
  * and no header is involved.
  */
-export type EnvValueKind = 'token' | 'path';
+type EnvValueKind = 'token' | 'path';
 
 /** Thrown when a variable holds a value CryptoFort cannot use as configured. */
 export class EnvValueError extends Error {

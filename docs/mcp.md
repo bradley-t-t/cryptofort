@@ -63,7 +63,8 @@ repositories, and a master key in one goes wherever the file goes. `"$@"` passes
 the permission flags below through to the server.
 
 If CryptoFort is not installed globally, end the launcher with
-`exec npx -y cryptofort-mcp "$@"` instead.
+`exec npx -y -p cryptofort -p @modelcontextprotocol/sdk -p <your driver> cryptofort-mcp "$@"`
+instead.
 
 [Configuration](configuration.md) lists every variable.
 

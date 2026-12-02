@@ -19,8 +19,8 @@ The library takes its configuration as constructor arguments instead — see
 | `CRYPTOFORT_POSTGRES_URL`    | the Postgres adapter | —               | Connection string for the `postgres` driver.                        |
 | `CRYPTOFORT_SQLITE_PATH`     | —                    | `cryptofort.db` | SQLite database file path.                                          |
 
-The server refuses to start when a variable it needs is missing, naming the one
-that is absent.
+The server refuses to start when a variable it needs is missing, and says which.
+For Supabase it names `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` together.
 
 ## Choosing a backend
 
