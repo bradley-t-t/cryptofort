@@ -2,7 +2,7 @@ import { Crypto } from '../crypto.js';
 import { Vault } from '../vault.js';
 import { SqliteAdapter } from '../adapters/sqlite.js';
 import { SupabaseAdapter } from '../adapters/supabase.js';
-import { PostgresAdapter, type Sql } from '../adapters/postgres.js';
+import { PostgresAdapter } from '../adapters/postgres.js';
 import type { CredentialStore } from '../adapters/types.js';
 import { readEnv, requireEnv } from './env.js';
 
@@ -30,7 +30,7 @@ export async function adapterFromEnv(): Promise<CredentialStore> {
   }
   if (kind === 'postgres') {
     const pg = await connectPostgres(requireEnv('CRYPTOFORT_POSTGRES_URL'));
-    const adapter = new PostgresAdapter(pg as unknown as Sql);
+    const adapter = new PostgresAdapter(pg);
     await adapter.init();
     return adapter;
   }
@@ -46,8 +46,7 @@ export async function adapterFromEnv(): Promise<CredentialStore> {
     // table already exists and a clear error if it is missing.
     const dbUrl = readEnv('CRYPTOFORT_SUPABASE_DB_URL');
     const pg = dbUrl ? await connectPostgres(dbUrl) : undefined;
-    const provisioner = pg as unknown as Sql | undefined;
-    const adapter = new SupabaseAdapter(createClient(url, serviceKey), { provisioner });
+    const adapter = new SupabaseAdapter(createClient(url, serviceKey), { provisioner: pg });
     await adapter.init();
     // The provisioning connection is only needed for the one-time DDL; close it
     // so the long-running server does not hold an idle Postgres pool open.
