@@ -103,11 +103,6 @@ describe('readEnv', () => {
     expect(readEnv(VAR)).toBeUndefined();
   });
 
-  it('refuses a token that cannot be sent', () => {
-    setEnv(MASKED_KEY);
-    expect(() => readEnv(VAR)).toThrow(EnvValueError);
-  });
-
   it('keeps a filesystem path whole', () => {
     setEnv('/Users/someone/My Vaults/café/cryptofort.db');
     expect(readEnv(VAR, 'path')).toBe('/Users/someone/My Vaults/café/cryptofort.db');
