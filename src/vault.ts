@@ -22,15 +22,27 @@ function toSealed(r: SealedSecret): Sealed {
 export interface VaultOptions {
   adapter: CredentialStore;
   crypto: Crypto;
+  /**
+   * Whether get() may open records sealed before AAD binding existed (sealed
+   * without their namespace+name). Default true. When such a record opens,
+   * get() reseals it with the binding and writes the new sealed fields back,
+   * so each old row is upgraded on its first read. Once every row has been
+   * read or put since, set this to false: a record that fails the bound open
+   * is then refused outright, so an old unbound ciphertext copied over another
+   * row can no longer be read under the new name.
+   */
+  allowUnboundLegacy?: boolean;
 }
 
 export class Vault {
   private readonly adapter: CredentialStore;
   private readonly crypto: Crypto;
+  private readonly allowUnboundLegacy: boolean;
 
   constructor(opts: VaultOptions) {
     this.adapter = opts.adapter;
     this.crypto = opts.crypto;
+    this.allowUnboundLegacy = opts.allowUnboundLegacy ?? true;
   }
 
   // Bind each sealed secret to its namespace+name so a ciphertext cannot be
@@ -123,15 +135,26 @@ export class Vault {
       return null;
     }
     const sealed = toSealed(record);
+    const aad = this.aad(namespace, name);
     let secret: string;
     try {
-      secret = await this.crypto.open(sealed, this.aad(namespace, name));
-    } catch {
+      secret = await this.crypto.open(sealed, aad);
+    } catch (err) {
+      if (!this.allowUnboundLegacy) throw err;
       // Records written before AAD binding was introduced were sealed without
-      // it; fall back so existing secrets stay readable. They pick up the
-      // binding the next time they are put(). A genuinely tampered or swapped
-      // record fails this second open too, so the error still propagates.
+      // it; fall back so existing secrets stay readable. If that second open
+      // fails too, its error propagates.
       secret = await this.crypto.open(sealed);
+      // It opened, so upgrade the row now: reseal with the binding under the
+      // active key and write back only the sealed fields. This is best effort;
+      // if the write fails the secret is still returned and the row stays
+      // unbound until the next read or put.
+      try {
+        const resealed = await this.crypto.seal(secret, aad);
+        await this.adapter.update(namespace, name, sealedFields(resealed));
+      } catch {
+        // Ignore: the upgrade is retried on the next read.
+      }
     }
     await this.adapter.touchAccessed(namespace, name);
     return secret;
