@@ -55,8 +55,8 @@ npm ci
 Every backend driver — `@supabase/supabase-js`, `postgres`, `better-sqlite3` —
 and the MCP SDK are **optional peer dependencies** for consumers, but they are
 dev dependencies here, so a full install gives you everything the test suite
-needs. No database server has to be running: the Postgres and Supabase suites drive
-fakes, and SQLite runs in memory.
+needs. No database server has to be running: the Postgres and Supabase suites
+drive fakes, and SQLite runs in memory.
 
 Then run the same checks CI will:
 
@@ -174,8 +174,9 @@ Beyond formatting, the conventions this codebase actually follows:
   secret is bound to its namespace and name, why an expired record is deleted on
   read rather than only by the purge sweep, why environment values are refused
   at the boundary. Do not narrate the line below.
-- **Errors name the thing that is wrong.** Messages are prefixed `cryptofort:` (or `cryptofort run:` in the CLI)
-  and say which variable, table, or key was at fault and what to do about it.
+- **Errors name the thing that is wrong.** Messages are prefixed `cryptofort:`
+  (or `cryptofort run:` in the CLI) and say which variable, table, or key was at
+  fault and what to do about it.
 - **Never log a secret.** Not in an error, not in a debug line, not in a test
   fixture that looks real. The MCP server writes diagnostics to stderr because
   stdout is the protocol channel — keep it that way.

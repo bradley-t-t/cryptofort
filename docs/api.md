@@ -191,6 +191,9 @@ The boolean matters because deleting is the one operation with nothing to check
 afterwards: a mistyped name removes nothing and otherwise looks exactly like a
 removal that worked.
 
+Names and namespaces containing a NUL character are refused before anything
+is deleted.
+
 There is no undo and no copy is kept.
 
 ### `purgeExpired(): Promise<number>`
