@@ -68,6 +68,9 @@ jobs:
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
+      # npm 10, which Node 22 ships, runs the prepare script on publish even
+      # with --ignore-scripts. npm 11 honors the flag.
+      - run: npm install -g npm@11
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: package
@@ -78,8 +81,11 @@ jobs:
         working-directory: package
       - run: npm pkg delete publishConfig.registry
         working-directory: package
-      # The package is already built, so skip its prepare script, which would
-      # run tsup with no dependencies installed.
+      # The package is already built, and tsup is not installed here, so drop
+      # its prepare script and skip the rest. Removing prepare also keeps it out
+      # of the published package.json, where no consumer needs it.
+      - run: npm pkg delete scripts.prepare
+        working-directory: package
       - run: npm publish --ignore-scripts
         working-directory: package
         env:
