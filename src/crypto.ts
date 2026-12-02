@@ -1,3 +1,5 @@
+import type { webcrypto } from 'node:crypto';
+
 export interface Sealed {
   ciphertext: string; // base64
   iv: string; // base64 (12 bytes)
@@ -40,6 +42,18 @@ function toArrayBuffer(u: Uint8Array): ArrayBuffer {
   return copy;
 }
 
+// Build the AES-GCM parameters for seal and open. additionalData is set only
+// when aad is given, so an undefined aad still means "no additionalData".
+function gcmParams(iv: Uint8Array, aad?: string): webcrypto.AeadParams {
+  const alg: webcrypto.AeadParams = {
+    name: 'AES-GCM',
+    iv: toArrayBuffer(iv),
+    tagLength: TAG_BYTES * 8,
+  };
+  if (aad !== undefined) alg.additionalData = toArrayBuffer(new TextEncoder().encode(aad));
+  return alg;
+}
+
 export class Crypto {
   private readonly activeKeyId: string;
   private readonly keys: Record<string, Uint8Array>;
@@ -70,11 +84,9 @@ export class Crypto {
     const iv = new Uint8Array(IV_BYTES);
     globalThis.crypto.getRandomValues(iv);
     const key = await this.importKey(this.keys[this.activeKeyId]);
-    const alg: AesGcmParams = { name: 'AES-GCM', iv: toArrayBuffer(iv), tagLength: TAG_BYTES * 8 };
-    if (aad !== undefined) alg.additionalData = toArrayBuffer(new TextEncoder().encode(aad));
     const out = new Uint8Array(
       await globalThis.crypto.subtle.encrypt(
-        alg,
+        gcmParams(iv, aad),
         key,
         toArrayBuffer(new TextEncoder().encode(plaintext)),
       ),
@@ -101,9 +113,11 @@ export class Crypto {
     const combined = new Uint8Array(ct.length + tag.length);
     combined.set(ct, 0);
     combined.set(tag, ct.length);
-    const alg: AesGcmParams = { name: 'AES-GCM', iv: toArrayBuffer(iv), tagLength: TAG_BYTES * 8 };
-    if (aad !== undefined) alg.additionalData = toArrayBuffer(new TextEncoder().encode(aad));
-    const plain = await globalThis.crypto.subtle.decrypt(alg, key, toArrayBuffer(combined));
+    const plain = await globalThis.crypto.subtle.decrypt(
+      gcmParams(iv, aad),
+      key,
+      toArrayBuffer(combined),
+    );
     return new TextDecoder().decode(plain);
   }
 }
