@@ -86,21 +86,17 @@ export function parseRunArgs(args: string[]): RunPlan {
   const before = args.slice(0, split);
   for (let i = 0; i < before.length; i++) {
     const arg = before[i];
-    // An option's value is the next argument, or follows `=` in the same one.
-    const option = (long: string, short?: string): string | undefined => {
-      if (arg.startsWith(`${long}=`)) return arg.slice(long.length + 1) || missingValue(long);
-      if (arg !== long && arg !== short) return undefined;
-      const value = before[++i];
-      return value && !value.startsWith('-') ? value : missingValue(long);
-    };
-    const ns = option('--namespace', '-n');
-    if (ns !== undefined) {
-      namespace = ns;
+    const next = before[i + 1];
+    const ns = readOption(arg, next, '--namespace', '-n');
+    if (ns) {
+      namespace = ns.value;
+      if (ns.usedNext) i++;
       continue;
     }
-    const file = option('--env-file');
-    if (file !== undefined) {
-      envFile = file;
+    const file = readOption(arg, next, '--env-file');
+    if (file) {
+      envFile = file.value;
+      if (file.usedNext) i++;
       continue;
     }
     if (arg.startsWith('-')) throw new UsageError(`cryptofort run: unknown option ${arg}`);
@@ -126,6 +122,25 @@ export function parseRunArgs(args: string[]): RunPlan {
   return envFile === undefined
     ? { namespace, mappings, command }
     : { namespace, envFile, mappings, command };
+}
+
+/**
+ * Read one option. Its value follows `=` in the same argument, or is the next
+ * argument (`usedNext` is then true, so the caller skips it). Undefined when
+ * `arg` is not this option.
+ */
+function readOption(
+  arg: string,
+  next: string | undefined,
+  long: string,
+  short?: string,
+): { value: string; usedNext: boolean } | undefined {
+  if (arg.startsWith(`${long}=`)) {
+    return { value: arg.slice(long.length + 1) || missingValue(long), usedNext: false };
+  }
+  if (arg !== long && arg !== short) return undefined;
+  if (!next || next.startsWith('-')) missingValue(long);
+  return { value: next, usedNext: true };
 }
 
 function missingValue(option: string): never {
