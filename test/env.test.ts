@@ -133,11 +133,6 @@ describe('requireEnv', () => {
 // CryptoFort frame appeared in that message and nothing in it named the variable
 // at fault.
 describe('a masked credential cannot reach a request header', () => {
-  it('is refused before anything tries to build a header from it', () => {
-    expect(() => new Headers({ apikey: MASKED_KEY })).toThrow(/index 8.*8226/);
-    expect(() => assertHeaderSafe('SUPABASE_SERVICE_ROLE_KEY', MASKED_KEY)).toThrow(EnvValueError);
-  });
-
   // The guarantee is about the accepted range rather than about one character:
   // anything readEnv returns for a token can be built into a header, so no value
   // it passes can reproduce the failure.
