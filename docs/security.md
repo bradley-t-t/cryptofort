@@ -48,10 +48,13 @@ the tag check instead of returning the staging secret under the production name.
 Someone with write access to the table can destroy a record, but cannot
 substitute one for another and have it open.
 
-Records written before AAD binding existed were sealed without it, so `get`
-retries once without the AAD to keep them readable, and they pick up the binding
-the next time they are `put`. A tampered or swapped record fails the
-second attempt too, so the error still surfaces.
+Records sealed before AAD binding existed still open once without the binding.
+On that first successful read, CryptoFort reseals the record bound to its
+namespace and name and writes it back. This is best effort, and it also happens
+on a read-only MCP server. So each old record is upgraded the first time it is
+read. Until then, an old record copied onto another row by someone who can write
+the table would open there. Once a vault is migrated,
+`new Vault({ ..., allowUnboundLegacy: false })` refuses unbound records outright.
 
 ## The permission model
 

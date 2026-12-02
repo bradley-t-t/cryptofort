@@ -45,8 +45,15 @@ new Vault({ adapter, crypto });
 interface VaultOptions {
   adapter: CredentialStore;
   crypto: Crypto;
+  /** open records sealed before name binding; default true */
+  allowUnboundLegacy?: boolean;
 }
 ```
+
+`allowUnboundLegacy` (default `true`) lets `get` open a record sealed before
+name binding existed, and reseal it bound the first time it is read. Set it to
+`false` once a vault is migrated to refuse unbound records outright
+([Security](security.md)).
 
 The adapter must have had `init()` called on it before the vault is used.
 
