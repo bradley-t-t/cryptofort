@@ -1,7 +1,7 @@
 import type { CredentialStore } from './types.js';
 import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
 import { POSTGRES_INDEX_DDL, POSTGRES_MIGRATION_DDL, POSTGRES_TABLE_DDL } from './schema.js';
-import { type PgRow, toMeta, toRecord, toRow } from './rows.js';
+import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
 
 /**
  * Structural subset of porsager `postgres`. Two call forms:
@@ -28,24 +28,8 @@ export class PostgresAdapter implements CredentialStore {
   }
 
   async update(namespace: string, name: string, patch: Partial<SealedRecord>): Promise<void> {
-    const map: Record<string, string> = {
-      description: 'description',
-      tags: 'tags',
-      provider: 'provider',
-      metadata: 'metadata',
-      updatedAt: 'updated_at',
-      lastAccessedAt: 'last_accessed_at',
-      expiresAt: 'expires_at',
-      secretCiphertext: 'secret_ciphertext',
-      secretIv: 'secret_iv',
-      secretTag: 'secret_tag',
-      keyId: 'key_id',
-    };
-    const payload: Record<string, unknown> = {};
-    for (const [k, col] of Object.entries(map)) {
-      if (k in patch) payload[col] = (patch as Record<string, unknown>)[k];
-    }
-    if (Object.keys(payload).length === 0) return;
+    const payload = toPatch(patch);
+    if (!Object.keys(payload).length) return;
     await this.sql`update cryptofort_credentials set ${this.sql(payload)}
       where namespace = ${namespace} and name = ${name}`;
   }

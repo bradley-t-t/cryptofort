@@ -9,31 +9,10 @@ import {
   POSTGRES_TABLE_DDL,
   TABLE,
 } from './schema.js';
-import { type PgRow, toMeta, toRecord, toRow } from './rows.js';
+import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
 
 const META_COLUMNS =
   'id, namespace, name, description, tags, provider, metadata, created_at, updated_at, last_accessed_at, expires_at';
-
-function patchToDb(patch: Partial<SealedRecord>): Record<string, unknown> {
-  const map: Record<string, string> = {
-    description: 'description',
-    tags: 'tags',
-    provider: 'provider',
-    metadata: 'metadata',
-    updatedAt: 'updated_at',
-    lastAccessedAt: 'last_accessed_at',
-    expiresAt: 'expires_at',
-    secretCiphertext: 'secret_ciphertext',
-    secretIv: 'secret_iv',
-    secretTag: 'secret_tag',
-    keyId: 'key_id',
-  };
-  const out: Record<string, unknown> = {};
-  for (const [k, col] of Object.entries(map)) {
-    if (k in patch) out[col] = (patch as Record<string, unknown>)[k];
-  }
-  return out;
-}
 
 function isUndefinedTable(err: { code?: string; message?: string }): boolean {
   const code = err.code ?? '';
@@ -125,7 +104,7 @@ export class SupabaseAdapter implements CredentialStore {
   async update(namespace: string, name: string, patch: Partial<SealedRecord>): Promise<void> {
     const { error } = await this.client
       .from(TABLE)
-      .update(patchToDb(patch))
+      .update(toPatch(patch))
       .eq('namespace', namespace)
       .eq('name', name);
     if (error) throw new Error(`cryptofort: update failed: ${error.message}`);
