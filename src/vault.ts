@@ -1,4 +1,4 @@
-import { Crypto } from './crypto.js';
+import { Crypto, type Sealed } from './crypto.js';
 import type { CredentialStore } from './adapters/types.js';
 import {
   DEFAULT_NAMESPACE,
@@ -6,8 +6,18 @@ import {
   type CredentialMeta,
   type ListOptions,
   type SealedRecord,
+  type SealedSecret,
   type SearchOptions,
 } from './types.js';
+
+// Map between the crypto layer's Sealed shape and the record's secret columns.
+function sealedFields(s: Sealed): SealedSecret {
+  return { secretCiphertext: s.ciphertext, secretIv: s.iv, secretTag: s.tag, keyId: s.keyId };
+}
+
+function toSealed(r: SealedSecret): Sealed {
+  return { ciphertext: r.secretCiphertext, iv: r.secretIv, tag: r.secretTag, keyId: r.keyId };
+}
 
 export interface VaultOptions {
   adapter: CredentialStore;
@@ -59,10 +69,7 @@ export class Vault {
         await this.adapter.remove(namespace, input.name);
       } else {
         const patch: Partial<SealedRecord> = {
-          secretCiphertext: sealed.ciphertext,
-          secretIv: sealed.iv,
-          secretTag: sealed.tag,
-          keyId: sealed.keyId,
+          ...sealedFields(sealed),
           updatedAt: now,
         };
         if (input.description !== undefined) patch.description = input.description;
@@ -86,10 +93,7 @@ export class Vault {
       updatedAt: now,
       lastAccessedAt: null,
       expiresAt,
-      secretCiphertext: sealed.ciphertext,
-      secretIv: sealed.iv,
-      secretTag: sealed.tag,
-      keyId: sealed.keyId,
+      ...sealedFields(sealed),
     };
     await this.adapter.insert(record);
   }
@@ -105,12 +109,7 @@ export class Vault {
       await this.adapter.remove(namespace, name);
       return null;
     }
-    const sealed = {
-      ciphertext: record.secretCiphertext,
-      iv: record.secretIv,
-      tag: record.secretTag,
-      keyId: record.keyId,
-    };
+    const sealed = toSealed(record);
     let secret: string;
     try {
       secret = await this.crypto.open(sealed, this.aad(namespace, name));
