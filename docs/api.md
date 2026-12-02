@@ -1,6 +1,7 @@
 # Library API
 
-Everything a consumer can import is exported from the package root:
+Everything a consumer can import is exported from the package root, plus the MCP
+server builders from `cryptofort/mcp` ([MCP server](mcp.md#embedding-the-server)):
 
 ```ts
 import {
@@ -18,8 +19,9 @@ Types are exported alongside them: `VaultOptions`, `CryptoOptions`, `Sealed`,
 `Sql`, `CredentialStore`, `SealedSecret`, `SealedRecord`, `CredentialMeta`,
 `CredentialInput`, `SearchOptions`, and `ListOptions`.
 
-Anything not exported from the package root is internal and may change without
-a version bump.
+Anything not exported from `src/index.ts` or `src/mcp/server.ts` (the
+`cryptofort` and `cryptofort/mcp` entry points) is internal and may change
+without a version bump.
 
 The package is ESM-first with a CommonJS build, so both work:
 
@@ -43,8 +45,15 @@ new Vault({ adapter, crypto });
 interface VaultOptions {
   adapter: CredentialStore;
   crypto: Crypto;
+  /** open records sealed before name binding; default true */
+  allowUnboundLegacy?: boolean;
 }
 ```
+
+`allowUnboundLegacy` (default `true`) lets `get` open a record sealed before
+name binding existed, and reseal it bound the first time it is read. Set it to
+`false` once a vault is migrated to refuse unbound records outright
+([Security](security.md)).
 
 The adapter must have had `init()` called on it before the vault is used.
 
@@ -92,6 +101,8 @@ One exception: if the existing record has **already expired**, it is deleted and
 replaced wholesale rather than patched, so a stale expiry, description, or tag
 set cannot ride along and kill the new secret.
 
+Names and namespaces containing a NUL character are refused.
+
 `expiresAt` accepts any string `Date.parse` understands and is normalized to
 canonical UTC ISO 8601 before storage. An unparseable value throws
 `cryptofort: invalid expiresAt timestamp: <value>`.
@@ -114,7 +125,8 @@ A successful read updates `lastAccessedAt`. That is a timestamp, not an audit
 trail: it records that the credential was read, not by whom.
 
 Throws if the record cannot be opened — a wrong key, a missing `keyId`, or a
-tampered ciphertext.
+tampered ciphertext. Names and namespaces containing a NUL character are
+refused.
 
 ### `search(query, opts?): Promise<CredentialMeta[]>`
 
@@ -218,6 +230,8 @@ interface CryptoOptions {
 
 A key that does not decode to exactly 32 bytes is refused at construction:
 `cryptofort: master key must decode to 32 bytes, got N`.
+
+Passing `key` and a different key under the same `keyId` in `keys` throws.
 
 ### `seal(plaintext, aad?): Promise<Sealed>`
 

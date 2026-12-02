@@ -82,6 +82,7 @@ Notes:
   stored as JSON text. The adapter encodes and decodes them for you.
 - The file is as private as its permissions. It holds ciphertext, so it is not a
   catastrophe on its own, but there is no reason to leave it world-readable.
+  CryptoFort creates a new SQLite file with mode 0600 and prints a warning at start when an existing file is readable by group or others. The default path `cryptofort.db` is relative to the directory the process starts in, so set `CRYPTOFORT_SQLITE_PATH` to an absolute path outside any repo.
 - It is a single-writer database. Fine for one process; not the choice for
   several agents sharing a vault.
 
@@ -115,8 +116,9 @@ Notes:
   timeouts stay yours to configure. The MCP server builds a default one from the
   connection string.
 - `init()` issues `create table if not exists` plus its indexes and additive
-  migrations, so pointing CryptoFort at an empty database is enough. The role
-  needs create privileges on first run; after that, read and write suffice.
+  migrations, so pointing CryptoFort at an empty database is enough. `init()`
+  re-runs its idempotent DDL on every start, so the role must own the table (or
+  the library user can skip `init()` once the schema exists).
 - `gen_random_uuid()` is used as the `id` default. It is built in on Postgres 13
   and newer.
 - Nothing stops you keeping the vault in a schema or database of its own, and
