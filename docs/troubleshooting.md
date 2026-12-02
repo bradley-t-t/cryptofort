@@ -156,7 +156,9 @@ alone — pass `tags: []` to clear them, and `expiresAt: null` to remove an expi
   If that line is absent, the process failed before connecting and the reason is
   the line above it.
 - Confirm `cryptofort-mcp` is on the PATH the client uses, which is often not
-  your shell's. Use an absolute path or `npx -y cryptofort-mcp`.
+  your shell's. Use an absolute path, or
+  `npx -y -p cryptofort -p @modelcontextprotocol/sdk cryptofort-mcp` plus `-p`
+  for your driver.
 
 ### `credential_get` is not offered
 
