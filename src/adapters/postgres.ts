@@ -1,6 +1,7 @@
 import type { CredentialStore } from './types.js';
 import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
 import { POSTGRES_INDEX_DDL, POSTGRES_MIGRATION_DDL, POSTGRES_TABLE_DDL } from './schema.js';
+import { type PgRow, toMeta, toRecord } from './rows.js';
 
 /**
  * Structural subset of porsager `postgres`. Two call forms:
@@ -11,50 +12,6 @@ export interface Sql {
   (strings: TemplateStringsArray, ...args: unknown[]): Promise<Record<string, unknown>[]>;
   (values: Record<string, unknown> | Record<string, unknown>[], ...columns: string[]): unknown;
   unsafe(query: string): unknown;
-}
-
-interface DbRow {
-  id: string;
-  namespace: string;
-  name: string;
-  description: string | null;
-  tags: string[];
-  provider: string | null;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-  last_accessed_at: string | null;
-  expires_at: string | null;
-  secret_ciphertext: string;
-  secret_iv: string;
-  secret_tag: string;
-  key_id: string;
-}
-
-function toMeta(r: DbRow): CredentialMeta {
-  return {
-    id: r.id,
-    namespace: r.namespace,
-    name: r.name,
-    description: r.description,
-    tags: r.tags ?? [],
-    provider: r.provider,
-    metadata: r.metadata ?? {},
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-    lastAccessedAt: r.last_accessed_at,
-    expiresAt: r.expires_at,
-  };
-}
-
-function toRecord(r: DbRow): SealedRecord {
-  return {
-    ...toMeta(r),
-    secretCiphertext: r.secret_ciphertext,
-    secretIv: r.secret_iv,
-    secretTag: r.secret_tag,
-    keyId: r.key_id,
-  };
 }
 
 export class PostgresAdapter implements CredentialStore {
@@ -112,7 +69,7 @@ export class PostgresAdapter implements CredentialStore {
 
   async findByName(namespace: string, name: string): Promise<SealedRecord | null> {
     const rows = (await this.sql`select * from cryptofort_credentials
-      where namespace = ${namespace} and name = ${name} limit 1`) as unknown as DbRow[];
+      where namespace = ${namespace} and name = ${name} limit 1`) as unknown as PgRow[];
     return rows.length ? toRecord(rows[0]) : null;
   }
 
@@ -126,7 +83,7 @@ export class PostgresAdapter implements CredentialStore {
         and (${!query} or name ilike ${like} or description ilike ${like} or provider ilike ${like})
         and (${!opts.tags || !opts.tags.length} or tags @> ${opts.tags ?? []})
       order by name asc
-      limit ${opts.limit ?? 1000}`) as unknown as DbRow[];
+      limit ${opts.limit ?? 1000}`) as unknown as PgRow[];
     return rows.map(toMeta);
   }
 

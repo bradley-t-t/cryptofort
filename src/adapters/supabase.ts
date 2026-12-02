@@ -9,55 +9,12 @@ import {
   POSTGRES_TABLE_DDL,
   TABLE,
 } from './schema.js';
-
-interface DbRow {
-  id: string;
-  namespace: string;
-  name: string;
-  description: string | null;
-  tags: string[];
-  provider: string | null;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-  last_accessed_at: string | null;
-  expires_at: string | null;
-  secret_ciphertext: string;
-  secret_iv: string;
-  secret_tag: string;
-  key_id: string;
-}
+import { type PgRow, toMeta, toRecord } from './rows.js';
 
 const META_COLUMNS =
   'id, namespace, name, description, tags, provider, metadata, created_at, updated_at, last_accessed_at, expires_at';
 
-function toMeta(r: DbRow): CredentialMeta {
-  return {
-    id: r.id,
-    namespace: r.namespace,
-    name: r.name,
-    description: r.description,
-    tags: r.tags ?? [],
-    provider: r.provider,
-    metadata: r.metadata ?? {},
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-    lastAccessedAt: r.last_accessed_at,
-    expiresAt: r.expires_at,
-  };
-}
-
-function toRecord(r: DbRow): SealedRecord {
-  return {
-    ...toMeta(r),
-    secretCiphertext: r.secret_ciphertext,
-    secretIv: r.secret_iv,
-    secretTag: r.secret_tag,
-    keyId: r.key_id,
-  };
-}
-
-function toDbInsert(row: SealedRecord): DbRow {
+function toDbInsert(row: SealedRecord): PgRow {
   return {
     id: row.id,
     namespace: row.namespace,
@@ -202,7 +159,7 @@ export class SupabaseAdapter implements CredentialStore {
       .eq('name', name)
       .maybeSingle();
     if (error) throw new Error(`cryptofort: findByName failed: ${error.message}`);
-    return data ? toRecord(data as DbRow) : null;
+    return data ? toRecord(data as PgRow) : null;
   }
 
   async searchMeta(query: string, opts: SearchOptions): Promise<CredentialMeta[]> {
@@ -222,7 +179,7 @@ export class SupabaseAdapter implements CredentialStore {
     if (opts.limit) q = q.limit(opts.limit);
     const { data, error } = await q;
     if (error) throw new Error(`cryptofort: search failed: ${error.message}`);
-    return (data as DbRow[]).map(toMeta);
+    return (data as PgRow[]).map(toMeta);
   }
 
   async listMeta(opts: ListOptions): Promise<CredentialMeta[]> {
