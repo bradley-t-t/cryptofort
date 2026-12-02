@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 import { constants } from 'node:os';
 import { vaultFromEnv } from '../mcp/config.js';
-import { EnvValueError } from '../mcp/env.js';
 import {
-  MissingCredentialError,
   RUN_USAGE,
   UsageError,
   childEnv,
@@ -77,11 +75,7 @@ main(process.argv.slice(2)).then(
       console.error(`${err.message}\n\n${RUN_USAGE}`);
       process.exit(2);
     }
-    if (
-      err instanceof EnvValueError ||
-      err instanceof MissingCredentialError ||
-      (err instanceof Error && err.message.startsWith('cryptofort'))
-    ) {
+    if (err instanceof Error && err.message.startsWith('cryptofort')) {
       console.error(err.message);
     } else {
       console.error(err);
