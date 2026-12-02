@@ -3,14 +3,26 @@ import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '.
 import { POSTGRES_INDEX_DDL, POSTGRES_MIGRATION_DDL, POSTGRES_TABLE_DDL } from './schema.js';
 import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
 
+// Each call form is declared as a method and then pulled out as a function
+// type. TypeScript checks method parameters loosely, so a real porsager
+// client, whose parameters are narrower than `unknown`, still fits `Sql`
+// without a cast.
+type Query = {
+  call(
+    strings: TemplateStringsArray,
+    ...args: unknown[]
+  ): PromiseLike<readonly Record<string, unknown>[]>;
+}['call'];
+type Fragment = {
+  call(values: Record<string, unknown> | Record<string, unknown>[], ...columns: string[]): unknown;
+}['call'];
+
 /**
  * Structural subset of porsager `postgres`. Two call forms:
  * - tagged template -> runs a query, resolves to rows
  * - `sql(object)` -> a fragment used to build insert/update column lists
  */
-export interface Sql {
-  (strings: TemplateStringsArray, ...args: unknown[]): Promise<Record<string, unknown>[]>;
-  (values: Record<string, unknown> | Record<string, unknown>[], ...columns: string[]): unknown;
+export interface Sql extends Query, Fragment {
   unsafe(query: string): unknown;
 }
 
