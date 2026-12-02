@@ -204,8 +204,8 @@ describe('SupabaseAdapter.init', () => {
     const err = { code: '42P01', message: 'relation "cryptofort_credentials" does not exist' };
     const a = new SupabaseAdapter(probeClient({ error: err }), { provisioner: prov });
     await a.init();
-    expect(prov._calls.some((s) => /create table if not exists/i.test(s))).toBe(true);
-    expect(prov._calls.some((s) => /enable row level security/i.test(s))).toBe(true);
+    expect(prov._calls.some((s: string) => /create table if not exists/i.test(s))).toBe(true);
+    expect(prov._calls.some((s: string) => /enable row level security/i.test(s))).toBe(true);
   });
 
   it('throws a clear error when the table is missing and no connection is configured', async () => {
@@ -230,9 +230,11 @@ describe('SupabaseAdapter.init', () => {
     };
     const a = new SupabaseAdapter(probeClient({ error: err }), { provisioner: prov });
     await a.init();
-    expect(prov._calls.some((s) => /add column if not exists expires_at/i.test(s))).toBe(true);
+    expect(prov._calls.some((s: string) => /add column if not exists expires_at/i.test(s))).toBe(
+      true,
+    );
     // Migration only — no table rebuild.
-    expect(prov._calls.some((s) => /create table/i.test(s))).toBe(false);
+    expect(prov._calls.some((s: string) => /create table/i.test(s))).toBe(false);
   });
 
   it('warns but keeps running when expires_at is missing and no connection is configured', async () => {
