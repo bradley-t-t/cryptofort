@@ -173,7 +173,7 @@ Beyond formatting, the conventions this codebase actually follows:
   secret is bound to its namespace and name, why an expired record is deleted on
   read rather than only by the purge sweep, why environment values are refused
   at the boundary. Do not narrate the line below.
-- **Errors name the thing that is wrong.** Messages are prefixed `cryptofort:`
+- **Errors name the thing that is wrong.** Messages are prefixed `cryptofort:` (or `cryptofort run:` in the CLI)
   and say which variable, table, or key was at fault and what to do about it.
 - **Never log a secret.** Not in an error, not in a debug line, not in a test
   fixture that looks real. The MCP server writes diagnostics to stderr because

@@ -3,8 +3,9 @@
 CryptoFort's errors are written to name the thing that is wrong. This page maps
 each one to what it means and what clears it.
 
-Every message is prefixed `cryptofort:`. Anything without that prefix came from
-a driver, the MCP SDK, or Node itself.
+Every message CryptoFort writes starts with `cryptofort:`, `cryptofort run:` or
+`cryptofort-mcp`. Anything without one of those prefixes came from a driver, the
+MCP SDK, or Node itself.
 
 ## Configuration
 
