@@ -1,12 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z, type ZodRawShape } from 'zod';
 import type { Vault } from '../vault.js';
-
-// Replaced at bundle time from package.json. Running from source (tests) leaves
-// it undeclared, and a build that reports a version it is not is worse than one
-// that says it does not know.
-declare const __CRYPTOFORT_VERSION__: string | undefined;
-const VERSION = typeof __CRYPTOFORT_VERSION__ === 'string' ? __CRYPTOFORT_VERSION__ : '0.0.0-dev';
+import { VERSION } from '../version.js';
 
 interface ToolResult {
   // Index signature matches the SDK's CallToolResult shape so handlers typecheck.
