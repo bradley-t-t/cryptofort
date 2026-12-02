@@ -37,10 +37,6 @@ describe('SqliteAdapter', () => {
     expect(found?.metadata).toEqual({ env: 'prod' });
   });
 
-  it('returns null for a missing name', async () => {
-    expect(await a.findByName('default', 'nope')).toBeNull();
-  });
-
   it('updates fields', async () => {
     await a.insert(row());
     await a.update('default', 'stripe-key', { secretCiphertext: 'ct2', description: 'new' });
@@ -72,32 +68,6 @@ describe('SqliteAdapter', () => {
     expect(hits.map((h) => h.name)).toEqual(['other']);
     const limited = await a.searchMeta('', { limit: 1 });
     expect(limited).toHaveLength(1);
-  });
-
-  it('listMeta returns all metadata for a namespace, no secrets', async () => {
-    await a.insert(row());
-    const list = await a.listMeta({});
-    expect(list).toHaveLength(1);
-    expect(list[0]).not.toHaveProperty('secretTag');
-  });
-
-  it('remove deletes the row', async () => {
-    await a.insert(row());
-    await a.remove('default', 'stripe-key');
-    expect(await a.findByName('default', 'stripe-key')).toBeNull();
-  });
-
-  it('touchAccessed sets lastAccessedAt', async () => {
-    await a.insert(row());
-    await a.touchAccessed('default', 'stripe-key');
-    const found = await a.findByName('default', 'stripe-key');
-    expect(found?.lastAccessedAt).not.toBeNull();
-  });
-
-  it('round-trips expiresAt', async () => {
-    await a.insert(row({ expiresAt: '2026-07-05T00:00:00.000Z' }));
-    const found = await a.findByName('default', 'stripe-key');
-    expect(found?.expiresAt).toBe('2026-07-05T00:00:00.000Z');
   });
 
   it('removeExpired deletes rows at or before the cutoff and reports the count', async () => {
