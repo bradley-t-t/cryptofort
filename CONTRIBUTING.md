@@ -55,7 +55,8 @@ npm ci
 Every backend driver — `@supabase/supabase-js`, `postgres`, `better-sqlite3` —
 and the MCP SDK are **optional peer dependencies** for consumers, but they are
 dev dependencies here, so a full install gives you everything the test suite
-needs. No database has to be running: the adapter suites drive fake clients.
+needs. No database server has to be running: the Postgres and Supabase suites drive
+fakes, and SQLite runs in memory.
 
 Then run the same checks CI will:
 
@@ -198,8 +199,9 @@ Vitest, one suite per unit, in `test/`:
 | `postgres.test.ts` | The Postgres adapter against a fake `sql` tag.                                        |
 | `supabase.test.ts` | The Supabase adapter against a fake PostgREST client.                                 |
 
-The adapter suites use hand-written fakes rather than a live database, so the
-whole suite runs offline in seconds. Keep it that way — a test that needs a
+No database server has to be running: the Postgres and Supabase suites drive
+hand-written fakes, and SQLite runs in memory, so the whole suite runs offline
+in seconds. Keep it that way — a test that needs a
 server running is a test that stops being run.
 
 What a change should come with:
