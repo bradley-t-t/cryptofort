@@ -1,6 +1,7 @@
 # Library API
 
-Everything a consumer can import is exported from the package root:
+Everything a consumer can import is exported from the package root, plus the MCP
+server builders from `cryptofort/mcp` ([MCP server](mcp.md#embedding-the-server)):
 
 ```ts
 import {
@@ -18,8 +19,9 @@ Types are exported alongside them: `VaultOptions`, `CryptoOptions`, `Sealed`,
 `Sql`, `CredentialStore`, `SealedSecret`, `SealedRecord`, `CredentialMeta`,
 `CredentialInput`, `SearchOptions`, and `ListOptions`.
 
-Anything not exported from the package root is internal and may change without
-a version bump.
+Anything not exported from `src/index.ts` or `src/mcp/server.ts` (the
+`cryptofort` and `cryptofort/mcp` entry points) is internal and may change
+without a version bump.
 
 The package is ESM-first with a CommonJS build, so both work:
 

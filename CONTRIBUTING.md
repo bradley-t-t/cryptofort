@@ -178,9 +178,10 @@ Beyond formatting, the conventions this codebase actually follows:
 - **Never log a secret.** Not in an error, not in a debug line, not in a test
   fixture that looks real. The MCP server writes diagnostics to stderr because
   stdout is the protocol channel — keep it that way.
-- **The public surface is `src/index.ts`.** Anything a consumer should be able
-  to import is exported there; anything not exported there is internal and can
-  change.
+- **The public surface is `src/index.ts` and `src/mcp/server.ts`.** Anything a
+  consumer should be able to import is exported there; anything not exported
+  from `src/index.ts` or `src/mcp/server.ts` (the `cryptofort` and
+  `cryptofort/mcp` entry points) is internal and can change.
 
 ## Tests
 
