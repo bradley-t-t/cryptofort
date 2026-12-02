@@ -1,4 +1,4 @@
-import type { webcrypto } from 'node:crypto';
+import { timingSafeEqual, type webcrypto } from 'node:crypto';
 
 export interface Sealed {
   ciphertext: string; // base64
@@ -64,8 +64,18 @@ export class Crypto {
     this.keys = {};
     const provided = opts.keys ?? { [this.activeKeyId]: opts.key };
     for (const [id, k] of Object.entries(provided)) this.keys[id] = decodeKey(k);
-    // Ensure the active key is present even if `keys` was passed without it.
-    if (!this.keys[this.activeKeyId]) this.keys[this.activeKeyId] = decodeKey(opts.key);
+    const active = decodeKey(opts.key);
+    const listed = this.keys[this.activeKeyId];
+    if (!listed) {
+      // Ensure the active key is present even if `keys` was passed without it.
+      this.keys[this.activeKeyId] = active;
+    } else if (!timingSafeEqual(listed, active)) {
+      // A typo in a rotation config would otherwise seal new records under a
+      // key the operator did not mean to use. Never print the keys themselves.
+      throw new Error(
+        `cryptofort: the key for keyId '${this.activeKeyId}' in keys differs from the active key`,
+      );
+    }
   }
 
   private async importKey(raw: Uint8Array): Promise<CryptoKey> {
