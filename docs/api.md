@@ -101,6 +101,8 @@ One exception: if the existing record has **already expired**, it is deleted and
 replaced wholesale rather than patched, so a stale expiry, description, or tag
 set cannot ride along and kill the new secret.
 
+Names and namespaces containing a NUL character are refused.
+
 `expiresAt` accepts any string `Date.parse` understands and is normalized to
 canonical UTC ISO 8601 before storage. An unparseable value throws
 `cryptofort: invalid expiresAt timestamp: <value>`.
@@ -123,7 +125,8 @@ A successful read updates `lastAccessedAt`. That is a timestamp, not an audit
 trail: it records that the credential was read, not by whom.
 
 Throws if the record cannot be opened — a wrong key, a missing `keyId`, or a
-tampered ciphertext.
+tampered ciphertext. Names and namespaces containing a NUL character are
+refused.
 
 ### `search(query, opts?): Promise<CredentialMeta[]>`
 
@@ -227,6 +230,8 @@ interface CryptoOptions {
 
 A key that does not decode to exactly 32 bytes is refused at construction:
 `cryptofort: master key must decode to 32 bytes, got N`.
+
+Passing `key` and a different key under the same `keyId` in `keys` throws.
 
 ### `seal(plaintext, aad?): Promise<Sealed>`
 
