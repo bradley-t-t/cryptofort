@@ -7,13 +7,13 @@ import type { Vault } from '../vault.js';
 import { DEFAULT_NAMESPACE } from '../types.js';
 
 /** One credential to hand the command, and the variable the command reads it from. */
-export interface CredentialMapping {
+interface CredentialMapping {
   name: string;
   variable: string;
 }
 
 /** A parsed `cryptofort run` command line. */
-export interface RunPlan {
+interface RunPlan {
   namespace: string;
   /** A file holding the vault's own configuration, read before the vault is opened. */
   envFile?: string;
@@ -227,7 +227,7 @@ export function childEnv(
 }
 
 /** How the command ended: an exit code, or the signal that stopped it. */
-export interface RunResult {
+interface RunResult {
   code: number | null;
   signal: NodeJS.Signals | null;
 }
