@@ -15,12 +15,14 @@ updates:
       # attribution gate reads every commit message that reaches a branch.
       prefix: ''
     groups:
-      # One pull request for the toolchain rather than six. These move together
-      # and are checked by the same run.
+      # One pull request for the toolchain. These move together and are checked
+      # by the same run.
       dev-tooling:
         patterns:
           - '@typescript-eslint/*'
+          - '@eslint/js'
           - 'eslint'
+          - 'globals'
           - 'prettier'
           - 'tsup'
           - 'typescript'
