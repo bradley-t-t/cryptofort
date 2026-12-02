@@ -1,6 +1,6 @@
 import type { CredentialStore } from './types.js';
 import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
-import { SQLITE_TABLE_DDL } from './schema.js';
+import { SQLITE_TABLE_DDL, TABLE } from './schema.js';
 
 interface Db {
   exec(sql: string): unknown;
@@ -78,11 +78,11 @@ export class SqliteAdapter implements CredentialStore {
     this.db.exec(SQLITE_TABLE_DDL);
     // SQLite has no `add column if not exists`, so probe for columns added
     // after the first release and alter a pre-existing table into shape.
-    const columns = this.db
-      .prepare(`select name from pragma_table_info('cryptofort_credentials')`)
-      .all() as { name: string }[];
+    const columns = this.db.prepare(`select name from pragma_table_info('${TABLE}')`).all() as {
+      name: string;
+    }[];
     if (!columns.some((c) => c.name === 'expires_at')) {
-      this.db.exec(`alter table cryptofort_credentials add column expires_at text`);
+      this.db.exec(`alter table ${TABLE} add column expires_at text`);
     }
   }
 
@@ -94,7 +94,7 @@ export class SqliteAdapter implements CredentialStore {
   async insert(row: SealedRecord): Promise<void> {
     this.conn()
       .prepare(
-        `insert into cryptofort_credentials
+        `insert into ${TABLE}
          (id, namespace, name, description, tags, provider, metadata,
           created_at, updated_at, last_accessed_at, expires_at,
           secret_ciphertext, secret_iv, secret_tag, key_id)
@@ -150,15 +150,13 @@ export class SqliteAdapter implements CredentialStore {
     if (sets.length === 0) return;
     vals.push(namespace, name);
     this.conn()
-      .prepare(
-        `update cryptofort_credentials set ${sets.join(', ')} where namespace = ? and name = ?`,
-      )
+      .prepare(`update ${TABLE} set ${sets.join(', ')} where namespace = ? and name = ?`)
       .run(...vals);
   }
 
   async findByName(namespace: string, name: string): Promise<SealedRecord | null> {
     const r = this.conn()
-      .prepare(`select * from cryptofort_credentials where namespace = ? and name = ?`)
+      .prepare(`select * from ${TABLE} where namespace = ? and name = ?`)
       .get(namespace, name) as DbRow | undefined;
     return r ? toRecord(r) : null;
   }
@@ -181,7 +179,7 @@ export class SqliteAdapter implements CredentialStore {
       where.push('tags like ?');
       vals.push(`%"${tag}"%`);
     }
-    let sql = 'select * from cryptofort_credentials';
+    let sql = `select * from ${TABLE}`;
     if (where.length) sql += ' where ' + where.join(' and ');
     sql += ' order by name asc';
     if (opts.limit) sql += ` limit ${Number(opts.limit)}`;
@@ -197,24 +195,20 @@ export class SqliteAdapter implements CredentialStore {
 
   async remove(namespace: string, name: string): Promise<void> {
     this.conn()
-      .prepare(`delete from cryptofort_credentials where namespace = ? and name = ?`)
+      .prepare(`delete from ${TABLE} where namespace = ? and name = ?`)
       .run(namespace, name);
   }
 
   async removeExpired(now: string): Promise<number> {
     const info = this.conn()
-      .prepare(
-        `delete from cryptofort_credentials where expires_at is not null and expires_at <= ?`,
-      )
+      .prepare(`delete from ${TABLE} where expires_at is not null and expires_at <= ?`)
       .run(now) as { changes?: number };
     return info?.changes ?? 0;
   }
 
   async touchAccessed(namespace: string, name: string): Promise<void> {
     this.conn()
-      .prepare(
-        `update cryptofort_credentials set last_accessed_at = ? where namespace = ? and name = ?`,
-      )
+      .prepare(`update ${TABLE} set last_accessed_at = ? where namespace = ? and name = ?`)
       .run(new Date().toISOString(), namespace, name);
   }
 }
