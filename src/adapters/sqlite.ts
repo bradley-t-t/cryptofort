@@ -62,17 +62,25 @@ function toRecord(r: DbRow): SealedRecord {
 
 /**
  * Keep the vault file private. A new file is created with mode 0600 before
- * SQLite opens it, so it never exists with the umask's looser mode. An existing
- * file that its group or others can read gets one warning; it is not changed.
- * Skipped for ':memory:', the empty (temporary) path and on Windows.
+ * SQLite opens it, so it never exists with the umask's looser mode. If that
+ * create fails (say the directory is missing), it is skipped and better-sqlite3
+ * raises its own error when it opens the path, the same error as without this
+ * step. An existing regular file that its group or others can read gets one
+ * warning; it is not changed. Skipped for ':memory:', the empty (temporary)
+ * path and on Windows.
  */
 function protectFile(path: string): void {
   if (path === ':memory:' || path === '' || process.platform === 'win32') return;
   if (!existsSync(path)) {
-    closeSync(openSync(path, 'a', 0o600));
+    try {
+      closeSync(openSync(path, 'a', 0o600));
+    } catch {
+      // Let new Database(path) fail with its usual error instead.
+    }
     return;
   }
-  if ((statSync(path).mode & 0o077) !== 0) {
+  const stat = statSync(path);
+  if (stat.isFile() && (stat.mode & 0o077) !== 0) {
     console.error(
       `cryptofort: ${path} can be read by its group or others; run chmod 600 on it to keep the vault private`,
     );
