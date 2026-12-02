@@ -43,10 +43,19 @@ function toArrayBuffer(u: Uint8Array): ArrayBuffer {
   return copy;
 }
 
+// AES-GCM parameters for subtle.encrypt/decrypt. Declared here because
+// @types/node 22 names this type AesGcmParams and 26 names it AeadParams.
+interface GcmParams {
+  name: 'AES-GCM';
+  iv: ArrayBuffer;
+  tagLength: number;
+  additionalData?: ArrayBuffer;
+}
+
 // Build the AES-GCM parameters for seal and open. additionalData is set only
 // when aad is given, so an undefined aad still means "no additionalData".
-function gcmParams(iv: Uint8Array, aad?: string): webcrypto.AeadParams {
-  const alg: webcrypto.AeadParams = {
+function gcmParams(iv: Uint8Array, aad?: string): GcmParams {
+  const alg: GcmParams = {
     name: 'AES-GCM',
     iv: toArrayBuffer(iv),
     tagLength: TAG_BYTES * 8,
@@ -78,7 +87,7 @@ export class Crypto {
     }
   }
 
-  private async importKey(raw: Uint8Array): Promise<CryptoKey> {
+  private async importKey(raw: Uint8Array): Promise<webcrypto.CryptoKey> {
     return globalThis.crypto.subtle.importKey('raw', toArrayBuffer(raw), 'AES-GCM', false, [
       'encrypt',
       'decrypt',
