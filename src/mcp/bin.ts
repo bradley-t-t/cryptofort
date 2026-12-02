@@ -35,8 +35,8 @@ async function main(): Promise<void> {
   const server = buildServer(vault, access);
   startPurgeLoop(vault);
   await server.connect(new StdioServerTransport());
-  // stderr is safe for diagnostics; stdout is the MCP channel. Both permissions
-  // are named on every start, because a server that silently has more than the
+  // stderr is safe for diagnostics; stdout is the MCP channel. Every permission
+  // is named on every start, because a server that silently has more than the
   // operator meant to give it is the failure worth catching at the handshake.
   const on = (v: boolean): string => (v ? 'enabled' : 'disabled');
   console.error(
