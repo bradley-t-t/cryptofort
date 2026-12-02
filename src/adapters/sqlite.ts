@@ -73,7 +73,7 @@ export class SqliteAdapter implements CredentialStore {
     const mod = (await import('better-sqlite3')) as unknown as {
       default?: DatabaseCtor;
     } & DatabaseCtor;
-    const Database = (mod.default ?? mod) as DatabaseCtor;
+    const Database = mod.default ?? mod;
     this.db = new Database(this.path);
     this.db.exec(SQLITE_TABLE_DDL);
     // SQLite has no `add column if not exists`, so probe for columns added
