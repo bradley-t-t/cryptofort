@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
@@ -167,22 +167,35 @@ export function loadEnvFile(given: string, target: NodeJS.ProcessEnv = process.e
   let fd: number;
   try {
     fd = openSync(path, 'r');
-  } catch {
-    throw new Error(`cryptofort run: no env file at ${path}`);
+  } catch (openErr) {
+    // A file that exists but can't be opened still gets its mode checked, so one
+    // other users can read is reported as exposed rather than as missing.
+    let mode: number;
+    try {
+      mode = statSync(path).mode;
+    } catch {
+      throw new Error(`cryptofort run: no env file at ${path}`);
+    }
+    assertPrivate(path, mode);
+    throw openErr;
   }
   // The mode is checked on the open descriptor and the text read from it, so the
   // file checked is the file read even if the path is swapped in between.
   try {
-    const { mode } = fstatSync(fd);
-    if (process.platform !== 'win32' && (mode & 0o077) !== 0) {
-      throw new Error(
-        `cryptofort run: ${path} can be read by other users; chmod 600 it, and treat the key ` +
-          `in it as exposed if anyone else could have read it`,
-      );
-    }
+    assertPrivate(path, fstatSync(fd).mode);
     Object.assign(target, parseEnv(readFileSync(fd, 'utf8')));
   } finally {
     closeSync(fd);
+  }
+}
+
+/** Refuse an env file its group or other users can read. */
+function assertPrivate(path: string, mode: number): void {
+  if (process.platform !== 'win32' && (mode & 0o077) !== 0) {
+    throw new Error(
+      `cryptofort run: ${path} can be read by other users; chmod 600 it, and treat the key ` +
+        `in it as exposed if anyone else could have read it`,
+    );
   }
 }
 
