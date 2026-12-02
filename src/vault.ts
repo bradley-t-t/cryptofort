@@ -25,11 +25,13 @@ export interface VaultOptions {
   /**
    * Whether get() may open records sealed before AAD binding existed (sealed
    * without their namespace+name). Default true. When such a record opens,
-   * get() reseals it with the binding and writes the new sealed fields back,
-   * so each old row is upgraded on its first read. Once every row has been
-   * read or put since, set this to false: a record that fails the bound open
-   * is then refused outright, so an old unbound ciphertext copied over another
-   * row can no longer be read under the new name.
+   * get() reseals it under the active key, bound to the row it was read from,
+   * and writes the new sealed fields back, so each old row is upgraded on its
+   * first read. Once every row has been read or put since, set this to false:
+   * a record that fails the bound open is then refused outright. An old
+   * unbound ciphertext copied over another row is refused only if it was not
+   * read before the switch; one that was read is now bound to that row and
+   * stays readable there.
    */
   allowUnboundLegacy?: boolean;
 }
