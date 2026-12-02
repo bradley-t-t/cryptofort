@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 import { constants } from 'node:os';
-import { Vault } from '../vault.js';
-import { adapterFromEnv, cryptoFromEnv } from '../mcp/config.js';
-import { EnvValueError } from '../mcp/env.js';
+import { vaultFromEnv } from '../mcp/config.js';
 import {
-  MissingCredentialError,
   RUN_USAGE,
   UsageError,
   childEnv,
@@ -13,10 +10,7 @@ import {
   resolveCredentials,
   runCommand,
 } from './run.js';
-
-// Replaced at bundle time from package.json, as in the MCP server.
-declare const __CRYPTOFORT_VERSION__: string | undefined;
-const VERSION = typeof __CRYPTOFORT_VERSION__ === 'string' ? __CRYPTOFORT_VERSION__ : '0.0.0-dev';
+import { VERSION } from '../version.js';
 
 const USAGE = `${RUN_USAGE}
 
@@ -47,7 +41,7 @@ async function main(argv: string[]): Promise<number> {
   // so the vault configuration in the file reaches this process and no further.
   const inherited = { ...process.env };
   if (plan.envFile !== undefined) loadEnvFile(plan.envFile);
-  const vault = new Vault({ adapter: await adapterFromEnv(), crypto: cryptoFromEnv() });
+  const vault = await vaultFromEnv();
   const secrets = await resolveCredentials(vault, plan);
   let result;
   try {
@@ -81,11 +75,7 @@ main(process.argv.slice(2)).then(
       console.error(`${err.message}\n\n${RUN_USAGE}`);
       process.exit(2);
     }
-    if (
-      err instanceof EnvValueError ||
-      err instanceof MissingCredentialError ||
-      (err instanceof Error && err.message.startsWith('cryptofort'))
-    ) {
+    if (err instanceof Error && err.message.startsWith('cryptofort')) {
       console.error(err.message);
     } else {
       console.error(err);

@@ -3,8 +3,9 @@
 CryptoFort's errors are written to name the thing that is wrong. This page maps
 each one to what it means and what clears it.
 
-Every message is prefixed `cryptofort:`. Anything without that prefix came from
-a driver, the MCP SDK, or Node itself.
+Every message CryptoFort writes starts with `cryptofort:`, `cryptofort run:` or
+`cryptofort-mcp`. Anything without one of those prefixes came from a driver, the
+MCP SDK, or Node itself.
 
 ## Configuration
 
@@ -156,7 +157,9 @@ alone — pass `tags: []` to clear them, and `expiresAt: null` to remove an expi
   If that line is absent, the process failed before connecting and the reason is
   the line above it.
 - Confirm `cryptofort-mcp` is on the PATH the client uses, which is often not
-  your shell's. Use an absolute path or `npx -y cryptofort-mcp`.
+  your shell's. Use an absolute path, or
+  `npx -y -p cryptofort -p @modelcontextprotocol/sdk cryptofort-mcp` plus `-p`
+  for your driver.
 
 ### `credential_get` is not offered
 

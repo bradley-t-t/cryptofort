@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
@@ -7,13 +7,13 @@ import type { Vault } from '../vault.js';
 import { DEFAULT_NAMESPACE } from '../types.js';
 
 /** One credential to hand the command, and the variable the command reads it from. */
-export interface CredentialMapping {
+interface CredentialMapping {
   name: string;
   variable: string;
 }
 
 /** A parsed `cryptofort run` command line. */
-export interface RunPlan {
+interface RunPlan {
   namespace: string;
   /** A file holding the vault's own configuration, read before the vault is opened. */
   envFile?: string;
@@ -86,21 +86,17 @@ export function parseRunArgs(args: string[]): RunPlan {
   const before = args.slice(0, split);
   for (let i = 0; i < before.length; i++) {
     const arg = before[i];
-    // An option's value is the next argument, or follows `=` in the same one.
-    const option = (long: string, short?: string): string | undefined => {
-      if (arg.startsWith(`${long}=`)) return arg.slice(long.length + 1) || missingValue(long);
-      if (arg !== long && arg !== short) return undefined;
-      const value = before[++i];
-      return value && !value.startsWith('-') ? value : missingValue(long);
-    };
-    const ns = option('--namespace', '-n');
-    if (ns !== undefined) {
-      namespace = ns;
+    const next = before[i + 1];
+    const ns = readOption(arg, next, '--namespace', '-n');
+    if (ns) {
+      namespace = ns.value;
+      if (ns.usedNext) i++;
       continue;
     }
-    const file = option('--env-file');
-    if (file !== undefined) {
-      envFile = file;
+    const file = readOption(arg, next, '--env-file');
+    if (file) {
+      envFile = file.value;
+      if (file.usedNext) i++;
       continue;
     }
     if (arg.startsWith('-')) throw new UsageError(`cryptofort run: unknown option ${arg}`);
@@ -128,6 +124,25 @@ export function parseRunArgs(args: string[]): RunPlan {
     : { namespace, envFile, mappings, command };
 }
 
+/**
+ * Read one option. Its value follows `=` in the same argument, or is the next
+ * argument (`usedNext` is then true, so the caller skips it). Undefined when
+ * `arg` is not this option.
+ */
+function readOption(
+  arg: string,
+  next: string | undefined,
+  long: string,
+  short?: string,
+): { value: string; usedNext: boolean } | undefined {
+  if (arg.startsWith(`${long}=`)) {
+    return { value: arg.slice(long.length + 1) || missingValue(long), usedNext: false };
+  }
+  if (arg !== long && arg !== short) return undefined;
+  if (!next || next.startsWith('-')) missingValue(long);
+  return { value: next, usedNext: true };
+}
+
 function missingValue(option: string): never {
   throw new UsageError(`cryptofort run: ${option} needs a value`);
 }
@@ -149,19 +164,39 @@ function missingValue(option: string): never {
  */
 export function loadEnvFile(given: string, target: NodeJS.ProcessEnv = process.env): void {
   const path = given.startsWith('~/') ? join(homedir(), given.slice(2)) : given;
-  let mode: number;
+  let fd: number;
   try {
-    mode = statSync(path).mode;
-  } catch {
-    throw new Error(`cryptofort run: no env file at ${path}`);
+    fd = openSync(path, 'r');
+  } catch (openErr) {
+    // A file that exists but can't be opened still gets its mode checked, so one
+    // other users can read is reported as exposed rather than as missing.
+    let mode: number;
+    try {
+      mode = statSync(path).mode;
+    } catch {
+      throw new Error(`cryptofort run: no env file at ${path}`);
+    }
+    assertPrivate(path, mode);
+    throw openErr;
   }
+  // The mode is checked on the open descriptor and the text read from it, so the
+  // file checked is the file read even if the path is swapped in between.
+  try {
+    assertPrivate(path, fstatSync(fd).mode);
+    Object.assign(target, parseEnv(readFileSync(fd, 'utf8')));
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** Refuse an env file its group or other users can read. */
+function assertPrivate(path: string, mode: number): void {
   if (process.platform !== 'win32' && (mode & 0o077) !== 0) {
     throw new Error(
       `cryptofort run: ${path} can be read by other users; chmod 600 it, and treat the key ` +
         `in it as exposed if anyone else could have read it`,
     );
   }
-  Object.assign(target, parseEnv(readFileSync(path, 'utf8')));
 }
 
 /**
@@ -212,7 +247,7 @@ export function childEnv(
 }
 
 /** How the command ended: an exit code, or the signal that stopped it. */
-export interface RunResult {
+interface RunResult {
   code: number | null;
   signal: NodeJS.Signals | null;
 }

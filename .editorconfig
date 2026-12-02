@@ -15,8 +15,5 @@ max_line_length = 100
 # Markdown gives meaning to trailing spaces, so leave them alone.
 trim_trailing_whitespace = false
 
-[*.{yml,yaml}]
-indent_size = 2
-
 [package-lock.json]
 insert_final_newline = unset

@@ -55,7 +55,8 @@ npm ci
 Every backend driver — `@supabase/supabase-js`, `postgres`, `better-sqlite3` —
 and the MCP SDK are **optional peer dependencies** for consumers, but they are
 dev dependencies here, so a full install gives you everything the test suite
-needs. No database has to be running: the adapter suites drive fake clients.
+needs. No database server has to be running: the Postgres and Supabase suites
+drive fakes, and SQLite runs in memory.
 
 Then run the same checks CI will:
 
@@ -174,30 +175,34 @@ Beyond formatting, the conventions this codebase actually follows:
   read rather than only by the purge sweep, why environment values are refused
   at the boundary. Do not narrate the line below.
 - **Errors name the thing that is wrong.** Messages are prefixed `cryptofort:`
-  and say which variable, table, or key was at fault and what to do about it.
+  (or `cryptofort run:` in the CLI) and say which variable, table, or key was at
+  fault and what to do about it.
 - **Never log a secret.** Not in an error, not in a debug line, not in a test
   fixture that looks real. The MCP server writes diagnostics to stderr because
   stdout is the protocol channel — keep it that way.
-- **The public surface is `src/index.ts`.** Anything a consumer should be able
-  to import is exported there; anything not exported there is internal and can
-  change.
+- **The public surface is `src/index.ts` and `src/mcp/server.ts`.** Anything a
+  consumer should be able to import is exported there; anything not exported
+  from `src/index.ts` or `src/mcp/server.ts` (the `cryptofort` and
+  `cryptofort/mcp` entry points) is internal and can change.
 
 ## Tests
 
 Vitest, one suite per unit, in `test/`:
 
-| Suite              | Covers                                                |
-| :----------------- | :---------------------------------------------------- |
-| `crypto.test.ts`   | Seal/open, AAD binding, key ids, `generateKey`.       |
-| `vault.test.ts`    | put/get/search/list/remove and expiry semantics.      |
-| `mcp.test.ts`      | Which tools each permission combination registers.    |
-| `env.test.ts`      | Sanitising and refusing environment values.           |
-| `sqlite.test.ts`   | The SQLite adapter against an in-memory database.     |
-| `postgres.test.ts` | The Postgres adapter against a fake `sql` tag.        |
-| `supabase.test.ts` | The Supabase adapter against a fake PostgREST client. |
+| Suite              | Covers                                                                                |
+| :----------------- | :------------------------------------------------------------------------------------ |
+| `crypto.test.ts`   | Seal/open, AAD binding, key ids, `generateKey`.                                       |
+| `vault.test.ts`    | put/get/search/list/remove and expiry semantics.                                      |
+| `mcp.test.ts`      | Which tools each permission combination registers.                                    |
+| `env.test.ts`      | Sanitising and refusing environment values.                                           |
+| `run.test.ts`      | `cryptofort run`: argument parsing, env file, child environment, running the command. |
+| `sqlite.test.ts`   | The SQLite adapter against an in-memory database.                                     |
+| `postgres.test.ts` | The Postgres adapter against a fake `sql` tag.                                        |
+| `supabase.test.ts` | The Supabase adapter against a fake PostgREST client.                                 |
 
-The adapter suites use hand-written fakes rather than a live database, so the
-whole suite runs offline in seconds. Keep it that way — a test that needs a
+No database server has to be running: the Postgres and Supabase suites drive
+hand-written fakes, and SQLite runs in memory, so the whole suite runs offline
+in seconds. Keep it that way — a test that needs a
 server running is a test that stops being run.
 
 What a change should come with:
