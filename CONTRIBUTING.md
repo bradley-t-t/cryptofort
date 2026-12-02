@@ -187,15 +187,16 @@ Beyond formatting, the conventions this codebase actually follows:
 
 Vitest, one suite per unit, in `test/`:
 
-| Suite              | Covers                                                |
-| :----------------- | :---------------------------------------------------- |
-| `crypto.test.ts`   | Seal/open, AAD binding, key ids, `generateKey`.       |
-| `vault.test.ts`    | put/get/search/list/remove and expiry semantics.      |
-| `mcp.test.ts`      | Which tools each permission combination registers.    |
-| `env.test.ts`      | Sanitising and refusing environment values.           |
-| `sqlite.test.ts`   | The SQLite adapter against an in-memory database.     |
-| `postgres.test.ts` | The Postgres adapter against a fake `sql` tag.        |
-| `supabase.test.ts` | The Supabase adapter against a fake PostgREST client. |
+| Suite              | Covers                                                                                |
+| :----------------- | :------------------------------------------------------------------------------------ |
+| `crypto.test.ts`   | Seal/open, AAD binding, key ids, `generateKey`.                                       |
+| `vault.test.ts`    | put/get/search/list/remove and expiry semantics.                                      |
+| `mcp.test.ts`      | Which tools each permission combination registers.                                    |
+| `env.test.ts`      | Sanitising and refusing environment values.                                           |
+| `run.test.ts`      | `cryptofort run`: argument parsing, env file, child environment, running the command. |
+| `sqlite.test.ts`   | The SQLite adapter against an in-memory database.                                     |
+| `postgres.test.ts` | The Postgres adapter against a fake `sql` tag.                                        |
+| `supabase.test.ts` | The Supabase adapter against a fake PostgREST client.                                 |
 
 The adapter suites use hand-written fakes rather than a live database, so the
 whole suite runs offline in seconds. Keep it that way — a test that needs a
