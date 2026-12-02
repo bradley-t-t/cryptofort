@@ -16,19 +16,20 @@ export interface CryptoOptions {
   keys?: Record<string, string>;
 }
 
+const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
 export function generateKey(): string {
-  const raw = new Uint8Array(32);
+  const raw = new Uint8Array(KEY_BYTES);
   globalThis.crypto.getRandomValues(raw);
   return Buffer.from(raw).toString('base64');
 }
 
 function decodeKey(b64: string): Uint8Array {
   const raw = Buffer.from(b64, 'base64');
-  if (raw.length !== 32) {
-    throw new Error(`cryptofort: master key must decode to 32 bytes, got ${raw.length}`);
+  if (raw.length !== KEY_BYTES) {
+    throw new Error(`cryptofort: master key must decode to ${KEY_BYTES} bytes, got ${raw.length}`);
   }
   return new Uint8Array(raw);
 }
