@@ -9,30 +9,10 @@ import {
   POSTGRES_TABLE_DDL,
   TABLE,
 } from './schema.js';
-import { type PgRow, toMeta, toRecord } from './rows.js';
+import { type PgRow, toMeta, toRecord, toRow } from './rows.js';
 
 const META_COLUMNS =
   'id, namespace, name, description, tags, provider, metadata, created_at, updated_at, last_accessed_at, expires_at';
-
-function toDbInsert(row: SealedRecord): PgRow {
-  return {
-    id: row.id,
-    namespace: row.namespace,
-    name: row.name,
-    description: row.description,
-    tags: row.tags,
-    provider: row.provider,
-    metadata: row.metadata,
-    created_at: row.createdAt,
-    updated_at: row.updatedAt,
-    last_accessed_at: row.lastAccessedAt,
-    expires_at: row.expiresAt,
-    secret_ciphertext: row.secretCiphertext,
-    secret_iv: row.secretIv,
-    secret_tag: row.secretTag,
-    key_id: row.keyId,
-  };
-}
 
 function patchToDb(patch: Partial<SealedRecord>): Record<string, unknown> {
   const map: Record<string, string> = {
@@ -138,7 +118,7 @@ export class SupabaseAdapter implements CredentialStore {
   }
 
   async insert(row: SealedRecord): Promise<void> {
-    const { error } = await this.client.from(TABLE).insert(toDbInsert(row));
+    const { error } = await this.client.from(TABLE).insert(toRow(row));
     if (error) throw new Error(`cryptofort: insert failed: ${error.message}`);
   }
 

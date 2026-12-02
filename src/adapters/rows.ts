@@ -1,7 +1,8 @@
 import type { CredentialMeta, SealedRecord } from '../types.js';
 
 /** A row of cryptofort_credentials as Postgres and Supabase return it. */
-export interface PgRow {
+// A type alias, not an interface, so it fits `Record<string, unknown>` for `sql(row)`.
+export type PgRow = {
   id: string;
   namespace: string;
   name: string;
@@ -17,7 +18,7 @@ export interface PgRow {
   secret_iv: string;
   secret_tag: string;
   key_id: string;
-}
+};
 
 export function toMeta(r: PgRow): CredentialMeta {
   return {
@@ -42,5 +43,26 @@ export function toRecord(r: PgRow): SealedRecord {
     secretIv: r.secret_iv,
     secretTag: r.secret_tag,
     keyId: r.key_id,
+  };
+}
+
+/** Insert payload. Key order sets the column order of the generated insert. */
+export function toRow(record: SealedRecord): PgRow {
+  return {
+    id: record.id,
+    namespace: record.namespace,
+    name: record.name,
+    description: record.description,
+    tags: record.tags,
+    provider: record.provider,
+    metadata: record.metadata,
+    created_at: record.createdAt,
+    updated_at: record.updatedAt,
+    last_accessed_at: record.lastAccessedAt,
+    expires_at: record.expiresAt,
+    secret_ciphertext: record.secretCiphertext,
+    secret_iv: record.secretIv,
+    secret_tag: record.secretTag,
+    key_id: record.keyId,
   };
 }

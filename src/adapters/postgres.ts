@@ -1,7 +1,7 @@
 import type { CredentialStore } from './types.js';
 import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
 import { POSTGRES_INDEX_DDL, POSTGRES_MIGRATION_DDL, POSTGRES_TABLE_DDL } from './schema.js';
-import { type PgRow, toMeta, toRecord } from './rows.js';
+import { type PgRow, toMeta, toRecord, toRow } from './rows.js';
 
 /**
  * Structural subset of porsager `postgres`. Two call forms:
@@ -24,24 +24,7 @@ export class PostgresAdapter implements CredentialStore {
   }
 
   async insert(row: SealedRecord): Promise<void> {
-    const payload = {
-      id: row.id,
-      namespace: row.namespace,
-      name: row.name,
-      description: row.description,
-      tags: row.tags,
-      provider: row.provider,
-      metadata: row.metadata,
-      created_at: row.createdAt,
-      updated_at: row.updatedAt,
-      last_accessed_at: row.lastAccessedAt,
-      expires_at: row.expiresAt,
-      secret_ciphertext: row.secretCiphertext,
-      secret_iv: row.secretIv,
-      secret_tag: row.secretTag,
-      key_id: row.keyId,
-    };
-    await this.sql`insert into cryptofort_credentials ${this.sql(payload)}`;
+    await this.sql`insert into cryptofort_credentials ${this.sql(toRow(row))}`;
   }
 
   async update(namespace: string, name: string, patch: Partial<SealedRecord>): Promise<void> {
