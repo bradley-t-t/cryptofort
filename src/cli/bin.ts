@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { constants } from 'node:os';
-import { Vault } from '../vault.js';
-import { adapterFromEnv, cryptoFromEnv } from '../mcp/config.js';
+import { vaultFromEnv } from '../mcp/config.js';
 import { EnvValueError } from '../mcp/env.js';
 import {
   MissingCredentialError,
@@ -44,7 +43,7 @@ async function main(argv: string[]): Promise<number> {
   // so the vault configuration in the file reaches this process and no further.
   const inherited = { ...process.env };
   if (plan.envFile !== undefined) loadEnvFile(plan.envFile);
-  const vault = new Vault({ adapter: await adapterFromEnv(), crypto: cryptoFromEnv() });
+  const vault = await vaultFromEnv();
   const secrets = await resolveCredentials(vault, plan);
   let result;
   try {

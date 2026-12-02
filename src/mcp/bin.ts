@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { Vault } from '../vault.js';
+import type { Vault } from '../vault.js';
 import { buildServer } from './server.js';
-import { adapterFromEnv, cryptoFromEnv } from './config.js';
+import { vaultFromEnv } from './config.js';
 import { EnvValueError } from './env.js';
 
 // Expired credentials are deleted lazily on read, but a purge sweep makes sure
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     allowSecretRead: process.argv.includes('--allow-secret-read'),
     allowDelete: process.argv.includes('--allow-delete'),
   };
-  const vault = new Vault({ adapter: await adapterFromEnv(), crypto: cryptoFromEnv() });
+  const vault = await vaultFromEnv();
   const server = buildServer(vault, access);
   startPurgeLoop(vault);
   await server.connect(new StdioServerTransport());

@@ -1,4 +1,5 @@
 import { Crypto } from '../crypto.js';
+import { Vault } from '../vault.js';
 import { SqliteAdapter } from '../adapters/sqlite.js';
 import { SupabaseAdapter } from '../adapters/supabase.js';
 import { PostgresAdapter, type Sql } from '../adapters/postgres.js';
@@ -52,4 +53,13 @@ export async function adapterFromEnv(): Promise<CredentialStore> {
     return adapter;
   }
   throw new Error(`cryptofort: unknown CRYPTOFORT_ADAPTER '${kind}'`);
+}
+
+/**
+ * The vault the environment describes. The adapter is built first, so a bad
+ * adapter setting is reported before a missing master key.
+ */
+export async function vaultFromEnv(): Promise<Vault> {
+  const adapter = await adapterFromEnv();
+  return new Vault({ adapter, crypto: cryptoFromEnv() });
 }
