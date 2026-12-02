@@ -14,6 +14,10 @@ import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
 const META_COLUMNS =
   'id, namespace, name, description, tags, provider, metadata, created_at, updated_at, last_accessed_at, expires_at';
 
+function check(op: string, error: { message: string } | null): void {
+  if (error) throw new Error(`cryptofort: ${op} failed: ${error.message}`);
+}
+
 function isUndefinedTable(err: { code?: string; message?: string }): boolean {
   const code = err.code ?? '';
   const msg = err.message ?? '';
@@ -98,7 +102,7 @@ export class SupabaseAdapter implements CredentialStore {
 
   async insert(row: SealedRecord): Promise<void> {
     const { error } = await this.client.from(TABLE).insert(toRow(row));
-    if (error) throw new Error(`cryptofort: insert failed: ${error.message}`);
+    check('insert', error);
   }
 
   async update(namespace: string, name: string, patch: Partial<SealedRecord>): Promise<void> {
@@ -107,7 +111,7 @@ export class SupabaseAdapter implements CredentialStore {
       .update(toPatch(patch))
       .eq('namespace', namespace)
       .eq('name', name);
-    if (error) throw new Error(`cryptofort: update failed: ${error.message}`);
+    check('update', error);
   }
 
   async findByName(namespace: string, name: string): Promise<SealedRecord | null> {
@@ -117,7 +121,7 @@ export class SupabaseAdapter implements CredentialStore {
       .eq('namespace', namespace)
       .eq('name', name)
       .maybeSingle();
-    if (error) throw new Error(`cryptofort: findByName failed: ${error.message}`);
+    check('findByName', error);
     return data ? toRecord(data as PgRow) : null;
   }
 
@@ -137,7 +141,7 @@ export class SupabaseAdapter implements CredentialStore {
     q = q.order('name');
     if (opts.limit) q = q.limit(opts.limit);
     const { data, error } = await q;
-    if (error) throw new Error(`cryptofort: search failed: ${error.message}`);
+    check('search', error);
     return (data as PgRow[]).map(toMeta);
   }
 
@@ -151,7 +155,7 @@ export class SupabaseAdapter implements CredentialStore {
       .delete()
       .eq('namespace', namespace)
       .eq('name', name);
-    if (error) throw new Error(`cryptofort: remove failed: ${error.message}`);
+    check('remove', error);
   }
 
   async removeExpired(now: string): Promise<number> {
@@ -161,7 +165,7 @@ export class SupabaseAdapter implements CredentialStore {
       .not('expires_at', 'is', null)
       .lte('expires_at', now)
       .select('id');
-    if (error) throw new Error(`cryptofort: purge failed: ${error.message}`);
+    check('purge', error);
     return (data ?? []).length;
   }
 
@@ -171,6 +175,6 @@ export class SupabaseAdapter implements CredentialStore {
       .update({ last_accessed_at: new Date().toISOString() })
       .eq('namespace', namespace)
       .eq('name', name);
-    if (error) throw new Error(`cryptofort: touch failed: ${error.message}`);
+    check('touch', error);
   }
 }
