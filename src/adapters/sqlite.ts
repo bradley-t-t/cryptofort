@@ -1,3 +1,4 @@
+import { closeSync, existsSync, openSync, statSync } from 'node:fs';
 import type { CredentialStore } from './types.js';
 import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
 import { SQLITE_TABLE_DDL, TABLE } from './schema.js';
@@ -59,6 +60,25 @@ function toRecord(r: DbRow): SealedRecord {
   };
 }
 
+/**
+ * Keep the vault file private. A new file is created with mode 0600 before
+ * SQLite opens it, so it never exists with the umask's looser mode. An existing
+ * file that its group or others can read gets one warning; it is not changed.
+ * Skipped for ':memory:', the empty (temporary) path and on Windows.
+ */
+function protectFile(path: string): void {
+  if (path === ':memory:' || path === '' || process.platform === 'win32') return;
+  if (!existsSync(path)) {
+    closeSync(openSync(path, 'a', 0o600));
+    return;
+  }
+  if ((statSync(path).mode & 0o077) !== 0) {
+    console.error(
+      `cryptofort: ${path} can be read by its group or others; run chmod 600 on it to keep the vault private`,
+    );
+  }
+}
+
 export class SqliteAdapter implements CredentialStore {
   private readonly path: string;
   private db: Db | undefined;
@@ -74,6 +94,7 @@ export class SqliteAdapter implements CredentialStore {
       default?: DatabaseCtor;
     } & DatabaseCtor;
     const Database = mod.default ?? mod;
+    protectFile(this.path);
     this.db = new Database(this.path);
     this.db.exec(SQLITE_TABLE_DDL);
     // SQLite has no `add column if not exists`, so probe for columns added
