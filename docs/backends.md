@@ -82,6 +82,7 @@ Notes:
   stored as JSON text. The adapter encodes and decodes them for you.
 - The file is as private as its permissions. It holds ciphertext, so it is not a
   catastrophe on its own, but there is no reason to leave it world-readable.
+  CryptoFort creates a new SQLite file with mode 0600 and prints a warning at start when an existing file is readable by group or others. The default path `cryptofort.db` is relative to the directory the process starts in, so set `CRYPTOFORT_SQLITE_PATH` to an absolute path outside any repo.
 - It is a single-writer database. Fine for one process; not the choice for
   several agents sharing a vault.
 

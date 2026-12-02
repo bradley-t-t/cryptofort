@@ -225,7 +225,7 @@ worse than none:
   in backups, WAL, or unvacuumed pages is a property of your database.
 - **No protection from your backend's own credentials.** A Supabase service-role
   key is full database access by itself. A SQLite vault is as private as its
-  file permissions.
+  file permissions. CryptoFort creates a new SQLite file with mode 0600 and prints a warning at start when an existing file is readable by group or others. The default path `cryptofort.db` is relative to the directory the process starts in, so set `CRYPTOFORT_SQLITE_PATH` to an absolute path outside any repo.
 - **No defense once the key is out.** Everything above assumes
   `CRYPTOFORT_MASTER_KEY` is secret. It is the single point of failure by
   design, which is why it lives in exactly one place and never in the database.
