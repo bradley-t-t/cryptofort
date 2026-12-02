@@ -111,6 +111,12 @@ export class Crypto {
     const ct = Buffer.from(sealed.ciphertext, 'base64');
     const tag = Buffer.from(sealed.tag, 'base64');
     const iv = new Uint8Array(Buffer.from(sealed.iv, 'base64'));
+    if (iv.length !== IV_BYTES) {
+      throw new Error(`cryptofort: IV must decode to ${IV_BYTES} bytes, got ${iv.length}`);
+    }
+    if (tag.length !== TAG_BYTES) {
+      throw new Error(`cryptofort: tag must decode to ${TAG_BYTES} bytes, got ${tag.length}`);
+    }
     const combined = new Uint8Array(ct.length + tag.length);
     combined.set(ct, 0);
     combined.set(tag, ct.length);
