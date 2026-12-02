@@ -40,6 +40,17 @@ export class Vault {
     return `${namespace}\u0000${name}`;
   }
 
+  // The AAD above is only unambiguous if neither part can contain NUL, so
+  // refuse NUL in any name or namespace that addresses a single record.
+  private checkIdentifiers(namespace: string, name: string): void {
+    if (namespace.includes('\u0000')) {
+      throw new Error('cryptofort: namespace must not contain a NUL character');
+    }
+    if (name.includes('\u0000')) {
+      throw new Error('cryptofort: name must not contain a NUL character');
+    }
+  }
+
   // Store expiries in the same canonical UTC format as the other timestamps,
   // whatever offset or format the caller passed: SQLite compares the column as
   // text, so purge correctness depends on every value sorting chronologically.
@@ -57,6 +68,7 @@ export class Vault {
 
   async put(input: CredentialInput): Promise<void> {
     const namespace = input.namespace ?? DEFAULT_NAMESPACE;
+    this.checkIdentifiers(namespace, input.name);
     const sealed = await this.crypto.seal(input.secret, this.aad(namespace, input.name));
     const now = new Date().toISOString();
     const expiresAt = input.expiresAt == null ? null : this.normalizeExpiry(input.expiresAt);
@@ -100,6 +112,7 @@ export class Vault {
 
   async get(name: string, opts: { namespace?: string } = {}): Promise<string | null> {
     const namespace = opts.namespace ?? DEFAULT_NAMESPACE;
+    this.checkIdentifiers(namespace, name);
     const record = await this.adapter.findByName(namespace, name);
     if (!record) return null;
     if (this.isExpired(record)) {
@@ -146,6 +159,7 @@ export class Vault {
   // and looks exactly like a removal that worked.
   async remove(name: string, opts: { namespace?: string } = {}): Promise<boolean> {
     const namespace = opts.namespace ?? DEFAULT_NAMESPACE;
+    this.checkIdentifiers(namespace, name);
     const existing = await this.adapter.findByName(namespace, name);
     if (!existing) {
       return false;
