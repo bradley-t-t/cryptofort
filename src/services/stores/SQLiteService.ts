@@ -65,15 +65,8 @@ function toRecord(r: DbRow): SealedRecord {
   };
 }
 
-/**
- * Keep the vault file private. A new file is created with mode 0600 before
- * SQLite opens it, so it never exists with the umask's looser mode. If that
- * create fails (say the directory is missing), it is skipped and better-sqlite3
- * raises its own error when it opens the path, the same error as without this
- * step. An existing regular file that its group or others can read gets one
- * warning; it is not changed. Skipped for ':memory:', the empty (temporary)
- * path and on Windows.
- */
+/** Creates a new vault file as 0600 before SQLite opens it, so it never has a looser mode. An
+ * existing file others can read gets one warning. Skipped for ':memory:', '' and Windows. */
 function protectFile(path: string): void {
   if (path === ':memory:' || path === '' || process.platform === 'win32') return;
   if (!existsSync(path)) {
@@ -101,8 +94,7 @@ export class SqliteAdapter implements CredentialStore {
   }
 
   async init(): Promise<void> {
-    // Load the native driver lazily so merely importing cryptofort (e.g. for the
-    // Supabase adapter) does not require better-sqlite3 to be installed.
+    // Loaded here so importing the package for another store never needs better-sqlite3 installed.
     const mod = (await import('better-sqlite3')) as unknown as {
       default?: DatabaseCtor;
     } & DatabaseCtor;
