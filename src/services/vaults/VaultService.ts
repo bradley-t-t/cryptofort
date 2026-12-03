@@ -10,7 +10,6 @@ import {
   type SearchOptions,
 } from '../../models/credentials/Credential.js';
 
-// Map between the crypto layer's Sealed shape and the record's secret columns.
 function sealedFields(s: Sealed): SealedSecret {
   return { secretCiphertext: s.ciphertext, secretIv: s.iv, secretTag: s.tag, keyId: s.keyId };
 }

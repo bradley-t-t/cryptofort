@@ -12,6 +12,9 @@ tools are the same on all three.
 - Build the schema from `src/constants/stores/SchemaConstants.ts`, so every store keeps the same
   columns. The table is `cryptofort_credentials`; `(namespace, name)` is unique.
 - `searchMeta` and `listMeta` return metadata only. Never select the ciphertext columns into them.
+- Nothing alters an existing table on start. npm 0.1.0 and 0.2.0 created the table without
+  `expires_at`; on such a table every write fails, so add the column by hand
+  (`alter table cryptofort_credentials add column expires_at timestamptz`, `text` on SQLite).
 - Store timestamps as ISO 8601 UTC. `removeExpired` compares strings, and on SQLite that compare is
   textual, so any other format breaks expiry.
 - Load the driver with `await import(...)` inside the store, so importing the package never needs

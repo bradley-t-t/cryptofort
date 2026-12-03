@@ -75,7 +75,7 @@ export class Crypto {
     const active = decodeKey(opts.key);
     const listed = this.keys[this.activeKeyId];
     if (!listed) {
-      // Ensure the active key is present even if `keys` was passed without it.
+      // A `keys` map may leave out the active key, and this instance must still open what it seals.
       this.keys[this.activeKeyId] = active;
     } else if (!timingSafeEqual(listed, active)) {
       // A typo in a rotation config would otherwise seal new records under a
