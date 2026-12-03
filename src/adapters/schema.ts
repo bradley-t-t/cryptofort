@@ -31,13 +31,6 @@ export const POSTGRES_INDEX_DDL = [
   `create index if not exists ${TABLE}_tags_idx on ${TABLE} using gin (tags)`,
 ];
 
-// Columns added after the first release. Tables built before them exist won't
-// pick them up from `create table if not exists`, so init() also applies these
-// idempotent alters to bring an existing database up to date.
-export const POSTGRES_MIGRATION_DDL = [
-  `alter table ${TABLE} add column if not exists expires_at timestamptz`,
-];
-
 // Supabase deployments enable RLS as defense-in-depth: with no policies the
 // anon key can read nothing. The real protection is app-level AES-256-GCM —
 // secrets are ciphertext at rest. Harmless on a table the service role owns.

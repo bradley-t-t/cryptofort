@@ -1,6 +1,6 @@
 import type { CredentialStore } from './types.js';
 import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
-import { POSTGRES_INDEX_DDL, POSTGRES_MIGRATION_DDL, POSTGRES_TABLE_DDL } from './schema.js';
+import { POSTGRES_INDEX_DDL, POSTGRES_TABLE_DDL } from './schema.js';
 import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
 
 // Each call form is declared as a method and then pulled out as a function
@@ -32,7 +32,6 @@ export class PostgresAdapter implements CredentialStore {
   async init(): Promise<void> {
     await this.sql.unsafe(POSTGRES_TABLE_DDL);
     for (const ddl of POSTGRES_INDEX_DDL) await this.sql.unsafe(ddl);
-    for (const ddl of POSTGRES_MIGRATION_DDL) await this.sql.unsafe(ddl);
   }
 
   async insert(row: SealedRecord): Promise<void> {
