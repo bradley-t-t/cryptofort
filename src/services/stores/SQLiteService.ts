@@ -1,11 +1,7 @@
 import { closeSync, existsSync, openSync, statSync } from 'node:fs';
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
-import type {
-  CredentialMeta,
-  ListOptions,
-  SealedRecord,
-  SearchOptions,
-} from '../../models/credentials/Credential.js';
+import type { CredentialMeta, SealedRecord } from '../../models/credentials/SealedRecord.js';
+import type { ListOptions, SearchOptions } from '../../models/credentials/CredentialInput.js';
 import { SQLITE_TABLE_DDL, TABLE } from '../../constants/stores/SchemaConstants.js';
 
 interface Db {

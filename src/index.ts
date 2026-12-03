@@ -9,12 +9,14 @@ export { SqliteAdapter } from './services/stores/SQLiteService.js';
 export { SupabaseAdapter } from './services/stores/SupabaseService.js';
 export { PostgresAdapter, type Sql } from './services/stores/PostgresService.js';
 export type { CredentialStore } from './models/stores/CredentialStore.js';
-export {
-  DEFAULT_NAMESPACE,
-  type SealedSecret,
-  type SealedRecord,
-  type CredentialMeta,
-  type CredentialInput,
-  type SearchOptions,
-  type ListOptions,
-} from './models/credentials/Credential.js';
+export type {
+  SealedSecret,
+  SealedRecord,
+  CredentialMeta,
+} from './models/credentials/SealedRecord.js';
+export type {
+  CredentialInput,
+  SearchOptions,
+  ListOptions,
+} from './models/credentials/CredentialInput.js';
+export { DEFAULT_NAMESPACE } from './constants/credentials/CredentialConstants.js';

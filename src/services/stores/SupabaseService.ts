@@ -1,12 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
 import type { Sql } from './PostgresService.js';
-import type {
-  CredentialMeta,
-  ListOptions,
-  SealedRecord,
-  SearchOptions,
-} from '../../models/credentials/Credential.js';
+import type { CredentialMeta, SealedRecord } from '../../models/credentials/SealedRecord.js';
+import type { ListOptions, SearchOptions } from '../../models/credentials/CredentialInput.js';
 import {
   POSTGRES_INDEX_DDL,
   POSTGRES_RLS_DDL,
