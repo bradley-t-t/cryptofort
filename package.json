@@ -3,7 +3,7 @@
   "version": "2026.49.0",
   "description": "Encrypted credential vault for Node with SQLite, Postgres and Supabase backends and an MCP server for agents",
   "license": "MIT",
-  "homepage": "https://github.com/bradley-t-t/cryptofort#readme",
+  "homepage": "https://github.com/bradley-t-t/cryptofort",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bradley-t-t/cryptofort.git"

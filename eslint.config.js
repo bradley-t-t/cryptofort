@@ -15,7 +15,7 @@ export default [
   },
   {
     // Test doubles (fake DB clients/drivers) are intentionally loosely typed.
-    files: ['test/**/*.ts'],
+    files: ['**/__tests__/**/*.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 ];
