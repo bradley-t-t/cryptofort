@@ -1,0 +1,8 @@
+{
+  "src": ["src"],
+  "entry": ["src/index.ts", "src/CLI.ts", "src/MCP.ts"],
+  "acronyms": ["MCP", "CLI", "SQL"],
+  "names": ["Trent", "Taylor", "Bradley"],
+  "keep": [],
+  "keepWhy": {}
+}
