@@ -105,14 +105,6 @@ export class SqliteAdapter implements CredentialStore {
     protectFile(this.path);
     this.db = new Database(this.path);
     this.db.exec(SQLITE_TABLE_DDL);
-    // SQLite has no `add column if not exists`, so probe for columns added
-    // after the first release and alter a pre-existing table into shape.
-    const columns = this.db.prepare(`select name from pragma_table_info('${TABLE}')`).all() as {
-      name: string;
-    }[];
-    if (!columns.some((c) => c.name === 'expires_at')) {
-      this.db.exec(`alter table ${TABLE} add column expires_at text`);
-    }
   }
 
   private conn(): Db {
