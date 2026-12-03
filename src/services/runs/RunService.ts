@@ -124,11 +124,8 @@ export function parseRunArgs(args: string[]): RunPlan {
     : { namespace, envFile, mappings, command };
 }
 
-/**
- * Read one option. Its value follows `=` in the same argument, or is the next
- * argument (`usedNext` is then true, so the caller skips it). Undefined when
- * `arg` is not this option.
- */
+/** Reads one option. Its value follows `=`, or is the next argument (then `usedNext` is true, so
+ * the caller skips it). Undefined when `arg` is not this option. */
 function readOption(
   arg: string,
   next: string | undefined,
@@ -147,21 +144,8 @@ function missingValue(option: string): never {
   throw new UsageError(`cryptofort run: ${option} needs a value`);
 }
 
-/**
- * Read the vault's configuration from a `NAME=value` file into this process's
- * environment.
- *
- * The file holds the master key, so a copy another user can read is refused
- * rather than used: a key that has been readable by others has to be treated as
- * read. Its values go into this process only; `childEnv` is given the
- * environment from before the file was read, so nothing in it reaches the
- * command.
- *
- * A leading `~/` is read as the home directory, because a shell leaves it alone
- * in `--env-file=~/…`, where it does not start a word.
- *
- * @throws Error when the file is missing, or readable by its group or others.
- */
+/** Loads a `NAME=value` file into this process only, never the command; `~/` means home. Throws
+ * when the file is missing or others can read it: a key others could read must count as read. */
 export function loadEnvFile(given: string, target: NodeJS.ProcessEnv = process.env): void {
   const path = given.startsWith('~/') ? join(homedir(), given.slice(2)) : given;
   let fd: number;
@@ -199,16 +183,8 @@ function assertPrivate(path: string, mode: number): void {
   }
 }
 
-/**
- * Decrypt every credential the plan names, keyed by the variable it goes into.
- *
- * All or nothing: a command started without one of the values it was promised
- * fails later and further from the cause, or quietly falls back to a default
- * such as a local database, so a missing credential stops the run before the
- * command starts and names every one that was absent.
- *
- * @throws MissingCredentialError when any named credential is absent or expired.
- */
+/** Decrypts every named credential, keyed by its variable. All or nothing: a command missing a value
+ * fails later or falls back to a default, so this throws MissingCredentialError naming each one. */
 export async function resolveCredentials(
   vault: Vault,
   plan: RunPlan,
@@ -224,16 +200,8 @@ export async function resolveCredentials(
   return secrets;
 }
 
-/**
- * The environment the command runs with: this process's own, without the
- * variables that open the vault, plus the credentials it was named.
- *
- * Every `CRYPTOFORT_*` variable configures the vault, and the Supabase
- * service-role key is full access to the table the vault lives in. A command
- * that inherited them could read every other credential, so it does not. A
- * credential mapped onto one of those names on purpose is still set, because
- * the named credentials are applied last.
- */
+/** This process's environment minus what opens the vault (`CRYPTOFORT_*`, the Supabase service-role
+ * key), so the command cannot read other credentials. Named credentials go on last, so they win. */
 export function childEnv(
   base: NodeJS.ProcessEnv,
   secrets: Record<string, string>,
@@ -252,20 +220,13 @@ interface RunResult {
   signal: NodeJS.Signals | null;
 }
 
-// A terminal delivers Ctrl-C and Ctrl-\ to the whole foreground process group,
-// so the command already has them; forwarding would deliver each one twice, and
-// a second interrupt means "stop now" to many programs. They are only held off
-// here, so this process outlives the command and reports how it ended. A
-// termination aimed at this process alone is passed on, or the command would be
-// orphaned with the credentials still in its environment.
+// The terminal already sends Ctrl-C and Ctrl-\ to the command; sending them again means "stop now"
+// to many programs, so they are only held off. A signal to this process alone is passed on.
 const HELD = ['SIGINT', 'SIGQUIT'] as const;
 const FORWARDED = ['SIGTERM', 'SIGHUP'] as const;
 
-/**
- * Run the command with the given environment, sharing this process's stdio.
- *
- * @throws the spawn error (ENOENT, EACCES, …) when the command cannot start.
- */
+/** Runs the command with the given environment, sharing this process's stdio. Throws the spawn
+ * error (ENOENT, EACCES, …) when the command cannot start. */
 export function runCommand(command: string[], env: NodeJS.ProcessEnv): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(command[0], command.slice(1), { stdio: 'inherit', env });
