@@ -67,10 +67,8 @@ async function main(argv: string[]): Promise<number> {
 main(process.argv.slice(2)).then(
   (code) => process.exit(code),
   (err) => {
-    // Every failure CryptoFort raises itself is one sentence, prefixed with its
-    // name, that says what to fix; only an unexpected one gets a stack trace. No
-    // message here carries a credential: the values exist only in the command's
-    // environment.
+    // Known failures print one sentence that says what to fix; only unexpected ones get a stack
+    // trace. No message carries a credential: the values exist only in the command's environment.
     if (err instanceof UsageError) {
       console.error(`${err.message}\n\n${RUN_USAGE}`);
       process.exit(2);
