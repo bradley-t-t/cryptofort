@@ -2,13 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CredentialStore } from './types.js';
 import type { Sql } from './postgres.js';
 import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
-import {
-  POSTGRES_INDEX_DDL,
-  POSTGRES_MIGRATION_DDL,
-  POSTGRES_RLS_DDL,
-  POSTGRES_TABLE_DDL,
-  TABLE,
-} from './schema.js';
+import { POSTGRES_INDEX_DDL, POSTGRES_RLS_DDL, POSTGRES_TABLE_DDL, TABLE } from './schema.js';
 import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
 
 const META_COLUMNS =
@@ -24,18 +18,6 @@ function isUndefinedTable(err: { code?: string; message?: string }): boolean {
   // 42P01 is the Postgres undefined_table SQLSTATE; PGRST205 is PostgREST's
   // "Could not find the table ... in the schema cache".
   return code === '42P01' || code === 'PGRST205' || /does not exist|find the table/i.test(msg);
-}
-
-function isUndefinedColumn(err: { code?: string; message?: string }): boolean {
-  const code = err.code ?? '';
-  const msg = err.message ?? '';
-  // 42703 is the Postgres undefined_column SQLSTATE; PGRST204 is PostgREST's
-  // "Could not find the ... column ... in the schema cache".
-  return (
-    code === '42703' ||
-    code === 'PGRST204' ||
-    /column .* does not exist|find the .*column/i.test(msg)
-  );
 }
 
 export interface SupabaseAdapterOptions {
@@ -58,29 +40,10 @@ export class SupabaseAdapter implements CredentialStore {
   // Build the table on first connect if it does not exist. The Supabase client
   // speaks PostgREST, which cannot run DDL, so provisioning needs a direct
   // Postgres connection. When the table already exists this is a cheap probe
-  // and a no-op, so it is safe to call on every startup. Probing the newest
-  // column too catches a table built before it existed, so the same connection
-  // can also migrate an older schema into shape.
+  // and a no-op, so it is safe to call on every startup.
   async init(): Promise<void> {
-    const { error } = await this.client.from(TABLE).select('id, expires_at').limit(1);
+    const { error } = await this.client.from(TABLE).select('id').limit(1);
     if (!error) return;
-    // Check the column before the table: "column ... does not exist" also
-    // matches the looser undefined-table message pattern.
-    if (isUndefinedColumn(error)) {
-      if (!this.provisioner) {
-        // The vault still works minus expiry, so warn instead of taking down a
-        // previously-working server. Writes that set expires_at will fail with
-        // a clear PostgREST error until the column is added.
-        console.error(
-          `cryptofort: table "${TABLE}" is missing the expires_at column and no provisioning ` +
-            `connection is configured. Set CRYPTOFORT_SUPABASE_DB_URL so CryptoFort can add it, ` +
-            `or run: alter table ${TABLE} add column expires_at timestamptz`,
-        );
-        return;
-      }
-      for (const ddl of POSTGRES_MIGRATION_DDL) await this.provisioner.unsafe(ddl);
-      return;
-    }
     if (!isUndefinedTable(error)) {
       // Auth/network/other error — not a missing table. Don't provision over a
       // real problem, and don't take down a previously-working server: warn and
