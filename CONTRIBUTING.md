@@ -83,8 +83,10 @@ suite.
 
 ## The checks CI runs
 
-One required job, `check`, runs on every pull request into `develop` and `main`.
-It has to pass before anything merges.
+One required job, `check`, runs on every pull request into `main`. It has to
+pass before anything merges. It is the shared check from
+[TaylorURL/.github](https://github.com/TaylorURL/.github/tree/main/ship), so
+`.github/workflows/ci.yml` only calls it.
 
 1. **No AI attribution.** The pull request's author and every commit's author,
    committer, and message are scanned. A commit authored by an AI identity, or
@@ -92,39 +94,28 @@ It has to pass before anything merges.
    link, or a robot mark naming one, fails the build. This applies to the
    squash commit GitHub writes as well, which is why the check lives in CI
    rather than in a local hook. Configure git with your own name and email
-   before you commit.
-2. **Version moved on.** Only on pull requests into `main`. The version in
-   `package.json` must be strictly greater than the one on `main`. Where a
-   `public/release.json` or a README version badge exists, it must agree with
-   that version; this repository has neither, so only the bump itself is
-   checked. Pull requests into `develop` are not version-gated, so a normal
-   change does not need a bump.
-3. **Install and check.** `npm ci`, then `format:check`, `lint`, `typecheck`,
+   before you commit. The same scan runs again on every push to `main`, so a
+   commit that arrives by a route the pull request never saw is still caught.
+2. **Install and check.** `npm ci`, then `format:check`, `lint`, `typecheck`,
    `test`, and `build`, in that order.
 
-A separate `Attribution` workflow re-runs the first check against whatever
-actually lands on `main` and `develop`, so a push that arrives by a route the
-pull request gate never saw is still caught.
-
-Run the five commands above locally and you will not be surprised.
+Run those commands locally and you will not be surprised.
 
 ## Branches and pull requests
 
-The default development branch is **`develop`**. `main` carries releases.
+`main` is the only long-lived branch.
 
 ```
-your-branch  ──▶  develop  ──▶  main  ──▶  npm + GitHub Packages
-   (feature)       (integration)  (release)
+your-branch  ──▶  main  ──▶  GitHub Release  ──▶  npm + GitHub Packages
 ```
 
-- Branch off `develop` and open your pull request against `develop`.
-- Only release pull requests go from `develop` into `main`, and only those need
-  a version bump.
+- Branch off `main` and open your pull request against `main`. It lands as one
+  squash commit.
 - Keep one logical change per pull request. A formatting sweep and a behavior
   change in the same diff are two pull requests.
 - Say in the description how you verified the change. That is the part that
   matters most.
-- Rebasing or merging `develop` back in to resolve a conflict is fine. Do not
+- Rebasing or merging `main` back in to resolve a conflict is fine. Do not
   force-push over someone else's branch.
 
 A pull request is ready when the five local checks pass, the description says
@@ -137,7 +128,7 @@ Write a short, capitalized, imperative summary of what the commit does, with no
 type prefix:
 
 ```
-Move the version gate from every develop pull request to the release
+Move the attribution check into the shared CI action
 ```
 
 Not `feat:`, not `fix:`, and not a description of the files you touched. If the
@@ -270,14 +261,13 @@ need to be.
 
 Maintainers cut releases; contributors do not need to.
 
-1. Bump `version` in `package.json`. The scheme is calendar-based:
-   `YEAR.WEEK.PATCH`.
-2. Open a release pull request from `develop` into `main`. The version gate
-   checks the bump.
-3. Merge, then publish a GitHub Release. That triggers the publish workflow,
-   which builds and publishes to npm as `cryptofort` and to GitHub Packages as
-   `@bradley-t-t/cryptofort`. The npm job runs the test suite first; the
-   GitHub Packages job builds and publishes the same commit.
+1. Bump `version` in `package.json` in an ordinary pull request into `main`.
+   The scheme is calendar-based: `YEAR.WEEK.PATCH`. npm refuses a version it
+   has already published, so a release needs a new one.
+2. After it merges, publish a GitHub Release from `main`. That triggers the
+   publish workflow, which builds and publishes to npm as `cryptofort` and to
+   GitHub Packages as `@bradley-t-t/cryptofort`. The build job runs the test
+   suite first, and both publish jobs publish the tarball it packed.
 
 ## Security work
 
