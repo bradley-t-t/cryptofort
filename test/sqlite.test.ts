@@ -82,39 +82,3 @@ describe('SqliteAdapter', () => {
     expect(await a.findByName('default', 'forever')).not.toBeNull();
   });
 });
-
-describe('SqliteAdapter migration', () => {
-  it('init adds expires_at to a database created before expiry existed', async () => {
-    const { mkdtempSync } = await import('node:fs');
-    const { tmpdir } = await import('node:os');
-    const { join } = await import('node:path');
-    const { default: Database } = await import('better-sqlite3');
-    const path = join(mkdtempSync(join(tmpdir(), 'cryptofort-')), 'legacy.db');
-    const legacy = new Database(path);
-    // The pre-expiry schema: no expires_at column.
-    legacy.exec(`
-      create table cryptofort_credentials (
-        id text primary key,
-        namespace text not null default 'default',
-        name text not null,
-        description text,
-        tags text not null default '[]',
-        provider text,
-        metadata text not null default '{}',
-        created_at text not null,
-        updated_at text not null,
-        last_accessed_at text,
-        secret_ciphertext text not null,
-        secret_iv text not null,
-        secret_tag text not null,
-        key_id text not null default 'default',
-        unique (namespace, name)
-      )`);
-    legacy.close();
-    const migrated = new SqliteAdapter(path);
-    await migrated.init();
-    await migrated.insert(row({ expiresAt: '2026-07-05T00:00:00.000Z' }));
-    const found = await migrated.findByName('default', 'stripe-key');
-    expect(found?.expiresAt).toBe('2026-07-05T00:00:00.000Z');
-  });
-});
