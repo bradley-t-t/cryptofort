@@ -34,9 +34,8 @@ function decodeKey(b64: string): Uint8Array {
   return new Uint8Array(raw);
 }
 
-// Web Crypto wants an ArrayBuffer-backed BufferSource; Node Buffers and the
-// generic Uint8Array<ArrayBufferLike> don't satisfy that type. Copy into a
-// standalone ArrayBuffer so the subtle calls typecheck across TS lib versions.
+// Web Crypto's types want an ArrayBuffer-backed source, which a Node Buffer does not satisfy.
+// Copying into a plain ArrayBuffer makes the subtle calls typecheck across TS lib versions.
 function toArrayBuffer(u: Uint8Array): ArrayBuffer {
   const copy = new ArrayBuffer(u.byteLength);
   new Uint8Array(copy).set(u);
@@ -94,12 +93,8 @@ export class Crypto {
     ]);
   }
 
-  /**
-   * Seal plaintext. `aad` (additional authenticated data) is bound into the GCM
-   * tag but not stored in the record; the caller must supply the same value to
-   * open. The vault passes the credential's namespace+name so a sealed blob
-   * cannot be moved to a different record without failing the tag check.
-   */
+  /** Seals plaintext. `aad` is bound into the GCM tag but not stored, so opening needs the same
+   * value. The vault passes namespace and name, so a sealed value cannot move to another record. */
   async seal(plaintext: string, aad?: string): Promise<Sealed> {
     const iv = new Uint8Array(IV_BYTES);
     globalThis.crypto.getRandomValues(iv);
