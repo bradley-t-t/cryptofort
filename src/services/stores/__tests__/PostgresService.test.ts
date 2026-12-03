@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { PostgresAdapter } from '../src/adapters/postgres.js';
-import type { SealedRecord } from '../src/types.js';
+import { PostgresAdapter } from '../PostgresService.js';
+import type { SealedRecord } from '../../../models/credentials/Credential.js';
 
 // Fake porsager `sql`: records tagged-template queries and object fragments,
 // returns queued row results. Mirrors how porsager distinguishes a template

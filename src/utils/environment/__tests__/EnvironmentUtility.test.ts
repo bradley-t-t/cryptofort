@@ -5,7 +5,7 @@ import {
   readEnv,
   requireEnv,
   sanitizeEnvValue,
-} from '../src/mcp/env.js';
+} from '../EnvironmentUtility.js';
 
 const VAR = 'CRYPTOFORT_TEST_VALUE';
 

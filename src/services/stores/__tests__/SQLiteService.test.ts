@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SqliteAdapter } from '../src/adapters/sqlite.js';
-import type { SealedRecord } from '../src/types.js';
+import { SqliteAdapter } from '../SQLiteService.js';
+import type { SealedRecord } from '../../../models/credentials/Credential.js';
 
 function row(over: Partial<SealedRecord> = {}): SealedRecord {
   return {

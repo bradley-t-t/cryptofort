@@ -1,4 +1,9 @@
-import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
+import type {
+  CredentialMeta,
+  ListOptions,
+  SealedRecord,
+  SearchOptions,
+} from '../credentials/Credential.js';
 
 /** Persistence contract. Implementations treat the sealed secret as opaque. */
 export interface CredentialStore {

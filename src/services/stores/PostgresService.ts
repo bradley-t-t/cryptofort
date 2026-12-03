@@ -1,7 +1,18 @@
-import type { CredentialStore } from './types.js';
-import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
-import { POSTGRES_INDEX_DDL, POSTGRES_TABLE_DDL } from './schema.js';
-import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
+import type { CredentialStore } from '../../models/stores/CredentialStore.js';
+import type {
+  CredentialMeta,
+  ListOptions,
+  SealedRecord,
+  SearchOptions,
+} from '../../models/credentials/Credential.js';
+import { POSTGRES_INDEX_DDL, POSTGRES_TABLE_DDL } from '../../constants/stores/SchemaConstants.js';
+import {
+  type PgRow,
+  toMeta,
+  toPatch,
+  toRecord,
+  toRow,
+} from '../../utils/stores/PostgresRowUtility.js';
 
 // Each call form is declared as a method and then pulled out as a function
 // type. TypeScript checks method parameters loosely, so a real porsager

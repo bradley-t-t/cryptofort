@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { Vault } from '../src/vault.js';
-import { Crypto, generateKey } from '../src/crypto.js';
-import { SqliteAdapter } from '../src/adapters/sqlite.js';
+import { Vault } from '../VaultService.js';
+import { Crypto, generateKey } from '../../crypto/CryptoService.js';
+import { SqliteAdapter } from '../../stores/SQLiteService.js';
 
 async function makeVault() {
   const adapter = new SqliteAdapter(':memory:');

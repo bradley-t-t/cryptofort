@@ -1,10 +1,10 @@
-import { Crypto } from '../crypto.js';
-import { Vault } from '../vault.js';
-import { SqliteAdapter } from '../adapters/sqlite.js';
-import { SupabaseAdapter } from '../adapters/supabase.js';
-import { PostgresAdapter } from '../adapters/postgres.js';
-import type { CredentialStore } from '../adapters/types.js';
-import { readEnv, requireEnv } from './env.js';
+import { Crypto } from '../crypto/CryptoService.js';
+import { Vault } from './VaultService.js';
+import { SqliteAdapter } from '../stores/SQLiteService.js';
+import { SupabaseAdapter } from '../stores/SupabaseService.js';
+import { PostgresAdapter } from '../stores/PostgresService.js';
+import type { CredentialStore } from '../../models/stores/CredentialStore.js';
+import { readEnv, requireEnv } from '../../utils/environment/EnvironmentUtility.js';
 
 export function cryptoFromEnv(): Crypto {
   const key = requireEnv('CRYPTOFORT_MASTER_KEY');

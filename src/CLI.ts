@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { constants } from 'node:os';
-import { vaultFromEnv } from '../mcp/config.js';
+import { vaultFromEnv } from './services/vaults/VaultSetupService.js';
 import {
   RUN_USAGE,
   UsageError,
@@ -9,8 +9,8 @@ import {
   parseRunArgs,
   resolveCredentials,
   runCommand,
-} from './run.js';
-import { VERSION } from '../version.js';
+} from './services/runs/RunService.js';
+import { VERSION } from './constants/versions/VersionConstants.js';
 
 const USAGE = `${RUN_USAGE}
 

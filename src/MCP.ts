@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import type { Vault } from '../vault.js';
-import { buildServer } from './server.js';
-import { vaultFromEnv } from './config.js';
-import { EnvValueError } from './env.js';
+import type { Vault } from './services/vaults/VaultService.js';
+import { buildServer } from './services/mcp/MCPServerService.js';
+import { vaultFromEnv } from './services/vaults/VaultSetupService.js';
+import { EnvValueError } from './utils/environment/EnvironmentUtility.js';
 
 // Expired credentials are deleted lazily on read, but a purge sweep makes sure
 // they leave the database even when nobody asks for them. Runs at startup and

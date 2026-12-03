@@ -1,5 +1,5 @@
-import { Crypto, type Sealed } from './crypto.js';
-import type { CredentialStore } from './adapters/types.js';
+import { Crypto, type Sealed } from '../crypto/CryptoService.js';
+import type { CredentialStore } from '../../models/stores/CredentialStore.js';
 import {
   DEFAULT_NAMESPACE,
   type CredentialInput,
@@ -8,7 +8,7 @@ import {
   type SealedRecord,
   type SealedSecret,
   type SearchOptions,
-} from './types.js';
+} from '../../models/credentials/Credential.js';
 
 // Map between the crypto layer's Sealed shape and the record's secret columns.
 function sealedFields(s: Sealed): SealedSecret {

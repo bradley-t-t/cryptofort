@@ -1,9 +1,25 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CredentialStore } from './types.js';
-import type { Sql } from './postgres.js';
-import type { CredentialMeta, ListOptions, SealedRecord, SearchOptions } from '../types.js';
-import { POSTGRES_INDEX_DDL, POSTGRES_RLS_DDL, POSTGRES_TABLE_DDL, TABLE } from './schema.js';
-import { type PgRow, toMeta, toPatch, toRecord, toRow } from './rows.js';
+import type { CredentialStore } from '../../models/stores/CredentialStore.js';
+import type { Sql } from './PostgresService.js';
+import type {
+  CredentialMeta,
+  ListOptions,
+  SealedRecord,
+  SearchOptions,
+} from '../../models/credentials/Credential.js';
+import {
+  POSTGRES_INDEX_DDL,
+  POSTGRES_RLS_DDL,
+  POSTGRES_TABLE_DDL,
+  TABLE,
+} from '../../constants/stores/SchemaConstants.js';
+import {
+  type PgRow,
+  toMeta,
+  toPatch,
+  toRecord,
+  toRow,
+} from '../../utils/stores/PostgresRowUtility.js';
 
 const META_COLUMNS =
   'id, namespace, name, description, tags, provider, metadata, created_at, updated_at, last_accessed_at, expires_at';

@@ -17,7 +17,7 @@ export default defineConfig(async () => {
   await rm('dist', { recursive: true, force: true });
   return [
     {
-      entry: ['src/index.ts', 'src/mcp/server.ts'],
+      entry: { index: 'src/index.ts', 'mcp/server': 'src/services/mcp/MCPServerService.ts' },
       format: ['esm', 'cjs'],
       dts: true,
       clean: false,
@@ -25,7 +25,7 @@ export default defineConfig(async () => {
       define,
     },
     {
-      entry: ['src/mcp/bin.ts', 'src/cli/bin.ts'],
+      entry: { 'mcp/bin': 'src/MCP.ts', 'cli/bin': 'src/CLI.ts' },
       format: ['esm'],
       dts: false,
       clean: false,

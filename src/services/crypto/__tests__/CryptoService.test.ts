@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Crypto, generateKey } from '../src/crypto.js';
+import { Crypto, generateKey } from '../CryptoService.js';
 
 const key = generateKey(); // base64 32 bytes
 

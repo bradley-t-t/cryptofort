@@ -1,4 +1,4 @@
-import type { CredentialMeta, SealedRecord } from '../types.js';
+import type { CredentialMeta, SealedRecord } from '../../models/credentials/Credential.js';
 
 /** A row of cryptofort_credentials as Postgres and Supabase return it. */
 // A type alias, not an interface, so it fits `Record<string, unknown>` for `sql(row)`.

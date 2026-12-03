@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z, type ZodRawShape } from 'zod';
-import type { Vault } from '../vault.js';
-import { VERSION } from '../version.js';
+import type { Vault } from '../vaults/VaultService.js';
+import { VERSION } from '../../constants/versions/VersionConstants.js';
 
 interface ToolResult {
   // Index signature matches the SDK's CallToolResult shape so handlers typecheck.

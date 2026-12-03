@@ -3,8 +3,8 @@ import { closeSync, fstatSync, openSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import type { Vault } from '../vault.js';
-import { DEFAULT_NAMESPACE } from '../types.js';
+import type { Vault } from '../vaults/VaultService.js';
+import { DEFAULT_NAMESPACE } from '../../models/credentials/Credential.js';
 
 /** One credential to hand the command, and the variable the command reads it from. */
 interface CredentialMapping {
