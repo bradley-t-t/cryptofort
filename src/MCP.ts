@@ -5,11 +5,8 @@ import { buildServer } from './services/mcp/MCPServerService.js';
 import { vaultFromEnv } from './services/vaults/VaultSetupService.js';
 import { EnvValueError } from './utils/environment/EnvironmentUtility.js';
 
-// Expired credentials are deleted lazily on read, but a purge sweep makes sure
-// they leave the database even when nobody asks for them. Runs at startup and
-// then hourly; this enforces expiries the vault owner already set, so it does
-// not depend on --allow-write. unref() keeps the timer from holding the
-// process open once the stdio channel closes.
+// Expired rows are already unreadable; this sweep deletes them at start and every hour. It carries
+// out expiries the owner set, so it ignores --allow-write. unref() lets the process exit.
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 function startPurgeLoop(vault: Vault): void {
@@ -35,9 +32,8 @@ async function main(): Promise<void> {
   const server = buildServer(vault, access);
   startPurgeLoop(vault);
   await server.connect(new StdioServerTransport());
-  // stderr is safe for diagnostics; stdout is the MCP channel. Every permission
-  // is named on every start, because a server that silently has more than the
-  // operator meant to give it is the failure worth catching at the handshake.
+  // stdout is the MCP channel, so diagnostics go to stderr. Every permission is named on every start
+  // so a server with more access than intended gets noticed.
   const on = (v: boolean): string => (v ? 'enabled' : 'disabled');
   console.error(
     `cryptofort-mcp ready (secret read ${on(access.allowSecretRead)}, write ${on(access.allowWrite)}, delete ${on(access.allowDelete)})`,
@@ -45,10 +41,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  // A refused configuration value is one sentence naming the variable and what
-  // is wrong with it, and it reaches an operator through the MCP client's log
-  // rather than a terminal. A stack trace in front of it is what stops it being
-  // read, so only an unexpected failure gets one.
+  // A refused setting prints as one sentence with no stack trace: operators read it in the MCP
+  // client's log, where a trace would bury it. Unexpected failures keep their trace.
   console.error(err instanceof EnvValueError ? err.message : err);
   process.exit(1);
 });
