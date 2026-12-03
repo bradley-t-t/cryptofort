@@ -2,10 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { PostgresAdapter } from '../PostgresService.js';
 import type { SealedRecord } from '../../../models/credentials/Credential.js';
 
-// Fake porsager `sql`: records tagged-template queries and object fragments,
-// returns queued row results. Mirrors how porsager distinguishes a template
-// call (first arg is a TemplateStringsArray with `.raw`) from the `sql(obj)`
-// helper used to build insert/update payloads.
+// Fake porsager `sql` that records queries and returns queued rows. Like porsager, it treats a first
+// argument with `.raw` as a tagged template and anything else as `sql(obj)` building a payload.
 function fakeSql() {
   const calls: { strings: string[]; args: unknown[] }[] = [];
   const fragments: any[] = [];

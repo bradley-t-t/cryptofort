@@ -9,12 +9,8 @@ import {
 
 const VAR = 'CRYPTOFORT_TEST_VALUE';
 
-// A JSON Web Token opens with its header object encoded as base64url, and every
-// Supabase key uses the same algorithm, so the first eight characters are the
-// same for all of them. A display that reveals those and masks the rest puts its
-// first bullet at index 8 of whatever header carries the key, which is the
-// position the failure below is pinned to. Deriving the prefix rather than
-// quoting it keeps the eight from being a number nobody can check.
+// Every Supabase key is a JWT with the same first eight characters, so a display that masks the
+// rest puts its first bullet at index 8. Deriving the prefix lets anyone check that 8.
 const TOKEN_PREFIX = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url').slice(0, 8);
 const BULLET = '•';
 const MASKED_KEY = TOKEN_PREFIX + BULLET.repeat(30);
@@ -120,17 +116,11 @@ describe('requireEnv', () => {
   });
 });
 
-// The vault reached Supabase with a service-role key holding U+2022 where a
-// display had masked it. supabase-js writes that key into the apikey and
-// Authorization headers verbatim, a header value has to be a ByteString, and so
-// every vault call died inside the HTTP client with "Cannot convert argument to
-// a ByteString because the character at index 8 has a value of 8226". No
-// CryptoFort frame appeared in that message and nothing in it named the variable
-// at fault.
+// supabase-js puts the key into request headers as-is, so a masked U+2022 in it made every call
+// fail inside the HTTP client with an error that named no variable.
 describe('a masked credential cannot reach a request header', () => {
-  // The guarantee is about the accepted range rather than about one character:
-  // anything readEnv returns for a token can be built into a header, so no value
-  // it passes can reproduce the failure.
+  // Checks the whole accepted range, not one character: anything readEnv returns for a token must
+  // fit in a header.
   it('accepts nothing that a header cannot carry', () => {
     const hostile = [
       MASKED_KEY,
@@ -157,9 +147,8 @@ describe('a masked credential cannot reach a request header', () => {
       accepted.push(passed as string);
       expect(() => new Headers({ apikey: passed as string })).not.toThrow();
     }
-    // Refusing everything would satisfy the invariant while breaking the vault,
-    // so the values carrying nothing worse than strippable noise have to be
-    // among what got through.
+    // Refusing everything would pass the check above but break the vault, so values with only
+    // strippable noise must get through.
     expect(accepted).toEqual(['valuebom', 'value-ok', 'value-quoted']);
   });
 });

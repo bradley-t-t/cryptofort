@@ -194,11 +194,8 @@ describe('Vault expiry', () => {
     expect(meta.expiresAt).toBeNull();
   });
 
-  // The restriction on characters above ASCII belongs to configuration values,
-  // which are carried in request headers, and to nothing else. Credential names,
-  // descriptions, and secrets are content: they travel as JSON, so a bullet or
-  // an accent in one has to survive rather than be stripped in the name of the
-  // header rule.
+  // Only configuration values go into headers, so only they are limited to ASCII. Names,
+  // descriptions and secrets travel as JSON, so a bullet or an accent in them must survive.
   it('keeps names, descriptions, and secrets that hold characters a header could not', async () => {
     await vault.put({
       name: 'facture-caf\u00E9 \u2022 2026',
