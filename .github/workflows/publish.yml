@@ -1,18 +1,10 @@
 name: Publish package
 
-# Both registries get every release. npm carries the canonical unscoped name and
-# publishes through trusted publishing: no token is stored, npm trades the npm
-# job's OIDC identity for a one-time credential, and it signs provenance as it
-# goes. That needs this repository and publish.yml registered as the package's
-# trusted publisher on npmjs.com, so this file keeps its name. GitHub Packages
-# only accepts owner-scoped names and authenticates with the built-in
-# GITHUB_TOKEN.
-#
-# Installing, building and testing run every dependency's scripts, so they run
-# in a job that holds no write permission. That job packs the tarball once, and
-# the two publish jobs only download it and publish it. Neither one checks out
-# the code or installs anything, so no dependency runs beside the OIDC or
-# package-write token.
+# npm publishes by trusted publishing, with no stored token. npmjs.com has this repo and the file
+# name publish.yml registered for it, so keep the name. GitHub Packages uses GITHUB_TOKEN.
+
+# Only the build job installs packages and runs their scripts, and it has no write access. The
+# publish jobs just download its tarball and publish it, so no dependency code runs next to a token.
 on:
   release:
     types: [published]
@@ -81,9 +73,8 @@ jobs:
         working-directory: package
       - run: npm pkg delete publishConfig.registry
         working-directory: package
-      # The package is already built, and tsup is not installed here, so drop
-      # its prepare script and skip the rest. Removing prepare also keeps it out
-      # of the published package.json, where no consumer needs it.
+      # The package is already built and tsup is not installed here, so drop the prepare
+      # script. That also keeps it out of the published package.json.
       - run: npm pkg delete scripts.prepare
         working-directory: package
       - run: npm publish --ignore-scripts
