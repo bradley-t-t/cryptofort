@@ -1,38 +1,8 @@
-/**
- * The boundary where pasted text becomes CryptoFort's configuration.
- *
- * Environment values are typed or pasted by an operator into a shell profile, a
- * `.env` file, or a hosting provider's variable settings, and several of them —
- * the Supabase URL and its service key above all — are handed to an HTTP client
- * that writes them verbatim into request headers. A header value is a
- * ByteString: every character has to fit in a single byte, so one character
- * above U+00FF makes the request unconstructable and `fetch` throws before
- * anything reaches the network. That throw names an index into a string it does
- * not show, arrives from inside the HTTP client rather than from any CryptoFort
- * frame, and repeats on every operation, so a misconfigured vault presents as a
- * broken one.
- *
- * A secret shown masked carries exactly such a character. A UI that reveals a
- * key's first characters and substitutes U+2022 for the rest yields, when its
- * display is copied instead of its value, something shaped like a credential
- * that cannot be sent as one.
- *
- * Values are therefore checked as they enter the process rather than where they
- * break. A credential, URL, or identifier that is not printable ASCII is refused
- * by name, with the offending character and its position, which is the whole
- * class rather than one character: mask glyphs, smart quotes, non-breaking
- * spaces, accented letters, emoji, and the carriage return that would split a
- * request in two.
- */
+// Values are checked as they enter the process: several go straight into HTTP headers, where one
+// character above U+00FF makes fetch throw an error that names nothing useful.
 
-/**
- * How strictly one variable's value is constrained.
- *
- * `token` covers credentials, URLs, and identifiers: anything that can reach an
- * HTTP header, a connection string, or a record CryptoFort stamps. `path` covers
- * filesystem locations, where a space or an accented directory name is ordinary
- * and no header is involved.
- */
+/** `token`: credentials, URLs and ids, which can reach a header or a connection string. `path`: file
+ * locations, where spaces and accents are normal. */
 type EnvValueKind = 'token' | 'path';
 
 /** Thrown when a variable holds a value CryptoFort cannot use as configured. */
@@ -51,9 +21,8 @@ export class EnvValueError extends Error {
 // nothing, survive a copy, and turn an otherwise correct key into a wrong one.
 const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF]/g;
 
-// Glyphs a UI substitutes for the part of a secret it will not display. Their
-// presence identifies a masked value, which needs a different remedy from a
-// stray character: the value is not the credential at all.
+// Characters a UI shows in place of a hidden secret. A value holding one was copied from the masked
+// display, not the real value, so it gets its own message.
 const MASK_GLYPHS = new Set(['•', '·', '∙', '●', '○', '▪', '⁃']);
 
 const MIN_PRINTABLE = 0x21;
@@ -63,14 +32,8 @@ function codePointName(code: number): string {
   return `U+${code.toString(16).toUpperCase().padStart(4, '0')}`;
 }
 
-/**
- * Strip the noise a value picks up between its source and `process.env`.
- *
- * Leading and trailing whitespace, a trailing newline from a heredoc, a matched
- * pair of quotes from a `.env` file, and invisible characters from a copy all
- * change the value without being visible in it. None of them can be meant, so
- * removing them is not a guess about intent.
- */
+/** Removes what a value picks up on its way into the environment: outer whitespace, one matched pair
+ * of quotes and invisible characters. None of these can be meant. */
 export function sanitizeEnvValue(raw: string): string {
   let value = raw.replace(INVISIBLE, '').trim();
   const first = value[0];
@@ -80,21 +43,11 @@ export function sanitizeEnvValue(raw: string): string {
   return value;
 }
 
-/**
- * Refuse a value that cannot be carried in an HTTP header or a connection
- * string, naming the character and where it sits.
- *
- * Printable ASCII is the accepted range. Everything a credential legitimately
- * contains falls inside it, and everything outside it is either impossible to
- * encode, silently re-encoded into something the far end will not recognize, or
- * a control character that would break the request framing.
- *
- * @throws EnvValueError when any character falls outside U+0021 to U+007E.
- */
+/** Throws EnvValueError, naming the character and its position, when a value holds anything outside
+ * printable ASCII (U+0021 to U+007E), which cannot go into a header or a connection string. */
 export function assertHeaderSafe(variable: string, value: string): void {
-  // The index counts UTF-16 units, matching the position fetch reports for the
-  // same string, while the code point is read whole so an astral character is
-  // named as itself rather than as its leading surrogate.
+  // The index counts UTF-16 units, as fetch reports it; the code point is read whole so an emoji is
+  // named as itself, not as half of a surrogate pair.
   for (let i = 0; i < value.length; i++) {
     const code = value.codePointAt(i) as number;
     if (code >= MIN_PRINTABLE && code <= MAX_PRINTABLE) continue;
@@ -116,13 +69,8 @@ export function assertHeaderSafe(variable: string, value: string): void {
   }
 }
 
-/**
- * Read one environment variable, sanitized and checked for its kind.
- *
- * @returns the cleaned value, or undefined when the variable is unset or holds
- *   nothing but the noise `sanitizeEnvValue` removes.
- * @throws EnvValueError when a `token` value is not printable ASCII.
- */
+/** Reads one variable, cleaned and checked for its kind; undefined when unset or only noise. Throws
+ * EnvValueError when a `token` value is not printable ASCII. */
 export function readEnv(variable: string, kind: EnvValueKind = 'token'): string | undefined {
   const raw = process.env[variable];
   if (raw === undefined) return undefined;
@@ -132,12 +80,7 @@ export function readEnv(variable: string, kind: EnvValueKind = 'token'): string 
   return value;
 }
 
-/**
- * Read one environment variable that the server cannot start without.
- *
- * @throws Error when the variable is unset or empty.
- * @throws EnvValueError when a `token` value is not printable ASCII.
- */
+/** Like readEnv, but also throws when the variable is unset or empty. */
 export function requireEnv(variable: string, kind: EnvValueKind = 'token'): string {
   const value = readEnv(variable, kind);
   if (value === undefined) throw new Error(`cryptofort: ${variable} is required`);
