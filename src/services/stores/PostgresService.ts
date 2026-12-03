@@ -14,10 +14,8 @@ import {
   toRow,
 } from '../../utils/stores/PostgresRowUtility.js';
 
-// Each call form is declared as a method and then pulled out as a function
-// type. TypeScript checks method parameters loosely, so a real porsager
-// client, whose parameters are narrower than `unknown`, still fits `Sql`
-// without a cast.
+// Declared as methods, then pulled out: TypeScript checks method parameters loosely, so a real
+// porsager client, whose parameters are narrower than `unknown`, fits `Sql` without a cast.
 type Query = {
   call(
     strings: TemplateStringsArray,
@@ -28,11 +26,8 @@ type Fragment = {
   call(values: Record<string, unknown> | Record<string, unknown>[], ...columns: string[]): unknown;
 }['call'];
 
-/**
- * Structural subset of porsager `postgres`. Two call forms:
- * - tagged template -> runs a query, resolves to rows
- * - `sql(object)` -> a fragment used to build insert/update column lists
- */
+/** The part of porsager `postgres` used here: a tagged template that runs a query and resolves to
+ * rows, and `sql(object)`, which builds the column list of an insert or update. */
 export interface Sql extends Query, Fragment {
   unsafe(query: string): unknown;
 }
