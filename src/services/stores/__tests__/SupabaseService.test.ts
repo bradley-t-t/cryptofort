@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SupabaseAdapter } from '../SupabaseService.js';
-import type { SealedRecord } from '../../../models/credentials/Credential.js';
+import type { SealedRecord } from '../../../models/credentials/SealedRecord.js';
 
 // Minimal fake of the PostgREST query builder used by the adapter.
 function fakeClient(store: Record<string, any>[]) {

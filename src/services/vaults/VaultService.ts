@@ -1,14 +1,16 @@
 import { Crypto, type Sealed } from '../crypto/CryptoService.js';
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
-import {
-  DEFAULT_NAMESPACE,
-  type CredentialInput,
-  type CredentialMeta,
-  type ListOptions,
-  type SealedRecord,
-  type SealedSecret,
-  type SearchOptions,
-} from '../../models/credentials/Credential.js';
+import type {
+  CredentialMeta,
+  SealedRecord,
+  SealedSecret,
+} from '../../models/credentials/SealedRecord.js';
+import type {
+  CredentialInput,
+  ListOptions,
+  SearchOptions,
+} from '../../models/credentials/CredentialInput.js';
+import { DEFAULT_NAMESPACE } from '../../constants/credentials/CredentialConstants.js';
 
 function sealedFields(s: Sealed): SealedSecret {
   return { secretCiphertext: s.ciphertext, secretIv: s.iv, secretTag: s.tag, keyId: s.keyId };

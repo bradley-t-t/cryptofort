@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PostgresAdapter } from '../PostgresService.js';
-import type { SealedRecord } from '../../../models/credentials/Credential.js';
+import type { SealedRecord } from '../../../models/credentials/SealedRecord.js';
 
 // Fake porsager `sql` that records queries and returns queued rows. Like porsager, it treats a first
 // argument with `.raw` as a tagged template and anything else as `sql(obj)` building a payload.
