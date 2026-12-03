@@ -1,6 +1,4 @@
-// Schema lives in code rather than a `.sql` file so the package can provision
-// itself: each adapter's init() applies these on first connect and a fresh
-// database just works, with no migration step for the user to run.
+// The schema lives in code, not a `.sql` file, so each store's init() can create it on first connect.
 
 export const TABLE = 'cryptofort_credentials';
 
@@ -31,9 +29,8 @@ export const POSTGRES_INDEX_DDL = [
   `create index if not exists ${TABLE}_tags_idx on ${TABLE} using gin (tags)`,
 ];
 
-// Supabase deployments enable RLS as defense-in-depth: with no policies the
-// anon key can read nothing. The real protection is app-level AES-256-GCM —
-// secrets are ciphertext at rest. Harmless on a table the service role owns.
+// RLS with no policies is defense in depth: the anon key reads nothing. The real protection is the
+// encryption. Harmless on a table the service role owns.
 export const POSTGRES_RLS_DDL = `alter table ${TABLE} enable row level security`;
 
 // Same columns as Postgres, but SQLite has no uuid or array type — ids are text
