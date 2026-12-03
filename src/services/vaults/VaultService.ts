@@ -22,17 +22,8 @@ function toSealed(r: SealedSecret): Sealed {
 export interface VaultOptions {
   adapter: CredentialStore;
   crypto: Crypto;
-  /**
-   * Whether get() may open records sealed before AAD binding existed (sealed
-   * without their namespace+name). Default true. When such a record opens,
-   * get() reseals it under the active key, bound to the row it was read from,
-   * and writes the new sealed fields back, so each old row is upgraded on its
-   * first read. Once every row has been read or put since, set this to false:
-   * a record that fails the bound open is then refused outright. An old
-   * unbound ciphertext copied over another row is refused only if it was not
-   * read before the switch; one that was read is now bound to that row and
-   * stays readable there.
-   */
+  /** Lets get() open records sealed before name binding, and reseal them bound on that first read.
+   * Default true; set false once every record has been read or put, to refuse unbound ones. */
   allowUnboundLegacy?: boolean;
 }
 
@@ -47,9 +38,8 @@ export class Vault {
     this.allowUnboundLegacy = opts.allowUnboundLegacy ?? true;
   }
 
-  // Bind each sealed secret to its namespace+name so a ciphertext cannot be
-  // moved to another record (or namespace) without failing the GCM tag check.
-  // The NUL separator keeps the pair unambiguous across identifier values.
+  // Binds each secret to its namespace and name, so a ciphertext moved to another record fails the
+  // tag check. The NUL between them keeps the pair unambiguous.
   private aad(namespace: string, name: string): string {
     return `${namespace}\u0000${name}`;
   }
@@ -65,9 +55,8 @@ export class Vault {
     }
   }
 
-  // Store expiries in the same canonical UTC format as the other timestamps,
-  // whatever offset or format the caller passed: SQLite compares the column as
-  // text, so purge correctness depends on every value sorting chronologically.
+  // Expiries use the same canonical UTC form as other timestamps: SQLite compares them as text, so
+  // purging only works if every value sorts in time order.
   private normalizeExpiry(value: string): string {
     const t = Date.parse(value);
     if (Number.isNaN(t)) {
@@ -89,9 +78,8 @@ export class Vault {
     const existing = await this.adapter.findByName(namespace, input.name);
     if (existing) {
       if (this.isExpired(existing)) {
-        // The old record's time already came up, so it must not leak anything
-        // into its successor: replace it wholesale rather than let a stale
-        // expiry (or description, tags, …) ride along and kill the new secret.
+        // The old record already expired, so replace it whole: its stale expiry, description or tags
+        // must not carry over and kill the new secret.
         await this.adapter.remove(namespace, input.name);
       } else {
         const patch: Partial<SealedRecord> = {
@@ -130,9 +118,7 @@ export class Vault {
     const record = await this.adapter.findByName(namespace, name);
     if (!record) return null;
     if (this.isExpired(record)) {
-      // The expiry has passed, so this read is the moment the record dies:
-      // delete it now rather than hand out a secret that a purge merely
-      // hasn't reached yet.
+      // Expired: delete it now instead of handing out a secret the purge has not reached yet.
       await this.adapter.remove(namespace, name);
       return null;
     }
@@ -143,14 +129,11 @@ export class Vault {
       secret = await this.crypto.open(sealed, aad);
     } catch (err) {
       if (!this.allowUnboundLegacy) throw err;
-      // Records written before AAD binding was introduced were sealed without
-      // it; fall back so existing secrets stay readable. If that second open
-      // fails too, its error propagates.
+      // Records sealed before name binding have no AAD, so try again without it. If that also fails,
+      // its error goes up.
       secret = await this.crypto.open(sealed);
-      // It opened, so upgrade the row now: reseal with the binding under the
-      // active key and write back only the sealed fields. This is best effort;
-      // if the write fails the secret is still returned and the row stays
-      // unbound until the next read or put.
+      // It opened, so reseal it with the binding and write back only the sealed fields. Best
+      // effort: if the write fails, the secret is still returned and the next read tries again.
       try {
         const resealed = await this.crypto.seal(secret, aad);
         await this.adapter.update(namespace, name, sealedFields(resealed));
@@ -179,9 +162,8 @@ export class Vault {
     return this.adapter.removeExpired(new Date().toISOString());
   }
 
-  // Answers whether a record was actually there, because deleting is the one
-  // operation with nothing to check afterwards: a mistyped name removes nothing
-  // and looks exactly like a removal that worked.
+  // Returns whether a record was there: a mistyped name removes nothing and otherwise looks exactly
+  // like a delete that worked.
   async remove(name: string, opts: { namespace?: string } = {}): Promise<boolean> {
     const namespace = opts.namespace ?? DEFAULT_NAMESPACE;
     this.checkIdentifiers(namespace, name);
