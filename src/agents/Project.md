@@ -31,8 +31,7 @@ npm test
 npm run build
 ```
 
-`npm run format` and `npm run lint:fix` rewrite files. Install with `npm ci`; use `npm install`
-only to change the lockfile.
+Use `npm install` only to change the lockfile.
 
 ## Rules
 
@@ -48,7 +47,18 @@ only to change the lockfile.
   SQLite runs in memory. A test that needs a server stops being run.
 - Anything touching crypto or expiry gets a test: those are the two places where a silent bug
   hands out a secret it should not.
-- Tests sit in a `__tests__` folder beside the file they cover, named `<Subject>.test.ts`.
+
+## Vault behavior to keep
+
+- `put` creates or updates by `(namespace, name)`. On update the secret is always resealed and only
+  the optional fields passed are patched: a missing `tags` keeps the old tags, `tags: []` clears
+  them, `expiresAt: null` removes an expiry.
+- `get`, `put` and `remove` default to the `default` namespace; `search` and `list` span all of
+  them unless one is passed.
+- `remove` returns whether a record was there, because a mistyped name otherwise looks exactly like
+  a delete that worked.
+- A failed tag check on `get` means the wrong key or a record that was altered or copied; there is
+  no repair but to `put` the right value again.
 
 ## Releasing
 
