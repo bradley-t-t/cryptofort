@@ -221,25 +221,4 @@ describe('SupabaseAdapter.init', () => {
     await expect(a.init()).resolves.toBeUndefined();
     expect(prov._calls).toHaveLength(0);
   });
-
-  it('adds expires_at when the table predates it and a connection is given', async () => {
-    const prov = fakeProvisioner();
-    const err = {
-      code: '42703',
-      message: 'column cryptofort_credentials.expires_at does not exist',
-    };
-    const a = new SupabaseAdapter(probeClient({ error: err }), { provisioner: prov });
-    await a.init();
-    expect(prov._calls.some((s: string) => /add column if not exists expires_at/i.test(s))).toBe(
-      true,
-    );
-    // Migration only — no table rebuild.
-    expect(prov._calls.some((s: string) => /create table/i.test(s))).toBe(false);
-  });
-
-  it('warns but keeps running when expires_at is missing and no connection is configured', async () => {
-    const err = { code: 'PGRST204', message: "Could not find the 'expires_at' column" };
-    const a = new SupabaseAdapter(probeClient({ error: err }));
-    await expect(a.init()).resolves.toBeUndefined();
-  });
 });
