@@ -37,9 +37,8 @@ function isUndefinedTable(err: { code?: string; message?: string }): boolean {
 }
 
 export interface SupabaseAdapterOptions {
-  // A direct Postgres connection used only to create the schema when it is
-  // missing (PostgREST cannot run DDL). Reads and writes still go through the
-  // Supabase client. Wire it from CRYPTOFORT_SUPABASE_DB_URL — see config.
+  // Direct Postgres connection used only to create a missing schema, since PostgREST cannot run
+  // DDL. Reads and writes still use the Supabase client. Set from CRYPTOFORT_SUPABASE_DB_URL.
   provisioner?: Sql;
 }
 
@@ -53,17 +52,14 @@ export class SupabaseAdapter implements CredentialStore {
     this.provisioner = opts.provisioner;
   }
 
-  // Build the table on first connect if it does not exist. The Supabase client
-  // speaks PostgREST, which cannot run DDL, so provisioning needs a direct
-  // Postgres connection. When the table already exists this is a cheap probe
-  // and a no-op, so it is safe to call on every startup.
+  // Creates a missing table through the direct connection, because PostgREST cannot run DDL. When
+  // the table exists this is one cheap probe, so it is safe on every start.
   async init(): Promise<void> {
     const { error } = await this.client.from(TABLE).select('id').limit(1);
     if (!error) return;
     if (!isUndefinedTable(error)) {
-      // Auth/network/other error — not a missing table. Don't provision over a
-      // real problem, and don't take down a previously-working server: warn and
-      // let the actual operations surface the issue.
+      // Not a missing table (auth, network): warn and let the real operations report it, rather
+      // than provisioning over the problem or stopping the server.
       console.error(`cryptofort: could not verify Supabase schema: ${error.message}`);
       return;
     }
@@ -108,10 +104,8 @@ export class SupabaseAdapter implements CredentialStore {
     let q = this.client.from(TABLE).select(META_COLUMNS);
     if (opts.namespace) q = q.eq('namespace', opts.namespace);
     if (query) {
-      // PostgREST parses the .or() argument as a filter grammar (commas separate
-      // terms, dots split column.op.value), so an unescaped query can break out
-      // of the ilike term and inject conditions. Wrap the value in double quotes
-      // and escape backslashes and quotes so reserved characters stay literal.
+      // PostgREST parses .or() as a filter grammar where commas and dots are syntax. Quote the value
+      // and escape backslashes and quotes, or a query could break out and inject conditions.
       const escaped = query.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       const like = `"%${escaped}%"`;
       q = q.or(`name.ilike.${like},description.ilike.${like},provider.ilike.${like}`);
