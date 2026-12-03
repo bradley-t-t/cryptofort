@@ -16,34 +16,20 @@ interface ToolDef {
 }
 
 export interface ToolAccess {
-  /**
-   * Register `credential_get`, the only tool that hands a decrypted secret back
-   * to its caller. Off by default: whatever a conversational agent is given, it
-   * has written into its own transcript, so a secret read this way outlives by
-   * weeks the operation it was fetched for. A process that needs the value
-   * itself opens its own session with this on and passes it to a child through
-   * the environment, where nothing renders it.
-   */
+  /** Registers `credential_get`, the only tool that returns a secret. Off by default: a secret
+   * given to a chat agent stays in its saved transcript long after the job. */
   allowSecretRead?: boolean;
   /** Register `credential_put` and `credential_purge_expired`. */
   allowWrite?: boolean;
-  /**
-   * Register `credential_delete`. Separate from write because it is the one
-   * operation the vault cannot answer for afterwards: a put can be put again
-   * and a purge only removes what an expiry already killed, while a delete
-   * leaves nothing to recover from. A caller that stores credentials should not
-   * have to hold the permission that loses them.
-   */
+  /** Registers `credential_delete`. Kept apart from write because a delete cannot be undone, and a
+   * caller that stores credentials should not need the permission that loses them. */
   allowDelete?: boolean;
 }
 
 const text = (s: string): ToolResult => ({ content: [{ type: 'text', text: s }] });
 
-/**
- * A tool whose handler sees its arguments typed from its own schema. The MCP SDK
- * validates the arguments against that schema before a handler runs, so the one
- * cast here stands in for one per argument.
- */
+/** A tool whose handler gets arguments typed from its own schema. The MCP SDK checks the arguments
+ * against that schema first, so this one cast replaces one per argument. */
 function tool<S extends ZodRawShape>(def: {
   description: string;
   schema: S;
@@ -56,14 +42,8 @@ function tool<S extends ZodRawShape>(def: {
   };
 }
 
-/**
- * The tools this server exposes, given what the caller is allowed to do.
- *
- * Access is enforced by omission rather than by a check inside a handler: a
- * server built without a permission never registers the tools it covers, so a
- * caller cannot reach them at all and does not have to be trusted to respect a
- * refusal. Search and list are always present — they carry metadata only.
- */
+/** The tools allowed by `access`. A tool without its permission is never registered, so a caller
+ * cannot reach it at all. Search and list are always there: they return metadata only. */
 export function buildTools(vault: Vault, access: ToolAccess = {}): Record<string, ToolDef> {
   const tools: Record<string, ToolDef> = {
     credential_search: tool({
