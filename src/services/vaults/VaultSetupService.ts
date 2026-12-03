@@ -21,9 +21,7 @@ async function connectPostgres(url: string) {
 export async function adapterFromEnv(): Promise<CredentialStore> {
   const kind = (readEnv('CRYPTOFORT_ADAPTER') ?? 'supabase').toLowerCase();
   if (kind === 'sqlite') {
-    // A database path is a filesystem location rather than anything that
-    // reaches a request, so it keeps the spaces and non-ASCII a real directory
-    // name can carry.
+    // A file path never goes into a request, so it may keep spaces and accented letters.
     const adapter = new SqliteAdapter(readEnv('CRYPTOFORT_SQLITE_PATH', 'path'));
     await adapter.init();
     return adapter;
@@ -41,9 +39,7 @@ export async function adapterFromEnv(): Promise<CredentialStore> {
     if (!url || !serviceKey) {
       throw new Error('cryptofort: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
     }
-    // PostgREST cannot run DDL, so auto-provisioning the schema needs a direct
-    // Postgres connection. Optional: without it, init() is a no-op when the
-    // table already exists and a clear error if it is missing.
+    // Optional direct connection to create a missing schema, because PostgREST cannot run DDL.
     const dbUrl = readEnv('CRYPTOFORT_SUPABASE_DB_URL');
     const pg = dbUrl ? await connectPostgres(dbUrl) : undefined;
     const adapter = new SupabaseAdapter(createClient(url, serviceKey), { provisioner: pg });
@@ -56,10 +52,8 @@ export async function adapterFromEnv(): Promise<CredentialStore> {
   throw new Error(`cryptofort: unknown CRYPTOFORT_ADAPTER '${kind}'`);
 }
 
-/**
- * The vault the environment describes. The adapter is built first, so a bad
- * adapter setting is reported before a missing master key.
- */
+/** The vault the environment describes. The store is built first, so a bad store setting is
+ * reported before a missing master key. */
 export async function vaultFromEnv(): Promise<Vault> {
   const adapter = await adapterFromEnv();
   return new Vault({ adapter, crypto: cryptoFromEnv() });
