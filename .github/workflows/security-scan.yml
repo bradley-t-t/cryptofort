@@ -1,0 +1,32 @@
+# Reads CryptoFort's packages for known holes: a high or critical one in what
+# the vault ships, or a critical one in anything it is built with, turns the
+# run red. Job Watch reads the Monday run and each run on main and opens a
+# ticket for a red one.
+name: Security scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Packages the vault ships
+        run: npm audit --omit=dev --audit-level=high
+      - name: Packages the vault is built with
+        run: npm audit --audit-level=critical
