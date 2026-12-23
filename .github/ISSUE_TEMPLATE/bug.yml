@@ -1,0 +1,60 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post a secret, a master key or a connection string.** Everything here is public. If a credential has leaked, replace it at its provider. If a master key has leaked, reseal every record under a new key, as [agents/Security.md](https://github.com/bradley-t-t/cryptofort/blob/main/agents/Security.md) says, and replace every credential the old key protected.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What CryptoFort did, and what it should have done.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      description: Use made-up values in place of real credentials.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options:
+        - Library
+        - MCP server (cryptofort-mcp)
+        - Command line (cryptofort run)
+    validations:
+      required: true
+  - type: dropdown
+    id: store
+    attributes:
+      label: Store
+      options:
+        - SQLite
+        - Postgres
+        - Supabase
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CryptoFort version or commit
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Error message or log
+      description: Remove every secret, key and connection string first.
+      render: text
