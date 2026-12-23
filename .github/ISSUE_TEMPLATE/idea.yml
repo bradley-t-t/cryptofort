@@ -1,0 +1,20 @@
+name: Idea
+description: Suggest a feature or a change
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post a secret, a master key or a connection string.** Everything here is public.
+  - type: textarea
+    id: need
+    attributes:
+      label: What is hard or missing today
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would make it better
+    validations:
+      required: true
