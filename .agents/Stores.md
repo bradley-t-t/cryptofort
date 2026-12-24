@@ -61,7 +61,8 @@ instead.
 
 | Variable                           | Needed for    | Default         | Purpose                                                    |
 | :--------------------------------- | :------------ | :-------------- | :--------------------------------------------------------- |
-| `CRYPTOFORT_MASTER_KEY`            | always        |                 | Base64 key that decodes to exactly 32 bytes.               |
+| `CRYPTOFORT_KEYCHAIN`              |               |                 | Keychain entry holding the key. Setup writes it.           |
+| `CRYPTOFORT_MASTER_KEY`            | no keychain   |                 | Base64 key that decodes to exactly 32 bytes.               |
 | `CRYPTOFORT_ADAPTER`               |               | `supabase`      | The store, any case. `cryptofort --help` lists them.       |
 | `CRYPTOFORT_KEY_ID`                |               | `default`       | Id stamped on newly sealed records, for rotation.          |
 | `SUPABASE_URL`                     | Supabase      |                 | Project URL.                                               |

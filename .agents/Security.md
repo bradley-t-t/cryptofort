@@ -12,7 +12,8 @@
 ## How a secret is sealed
 
 - AES-256-GCM through Web Crypto (`src/services/crypto/CryptoService.ts`).
-- The key is 32 bytes, base64, read from `CRYPTOFORT_MASTER_KEY`. It is never written to the
+- The key is 32 bytes, base64, read from `CRYPTOFORT_MASTER_KEY`, or from the keychain entry named by
+  `CRYPTOFORT_KEYCHAIN` when that is unset. It is never written to the
   database. Any other length is refused at construction.
 - Every seal uses a fresh random 12-byte IV, stored beside the ciphertext, so the same secret
   written twice gives different ciphertext.
