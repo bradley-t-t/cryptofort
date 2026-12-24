@@ -1,88 +1,27 @@
-import { createInterface } from 'node:readline';
-import { text } from 'node:stream/consumers';
-import { Writable } from 'node:stream';
-import { parseArgs, type ParseArgsConfig } from 'node:util';
-import { SERVER_COMMAND, connectClaudeCode } from '../clients/ClaudeCodeService.js';
-import { UsageError } from '../runs/RunService.js';
-import { createVaultHome, hasVaultEnv, vaultHome } from '../vaults/VaultHomeService.js';
-import { vaultFromEnv } from '../vaults/VaultSetupService.js';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { DEFAULT_NAMESPACE } from '../../constants/credentials/CredentialConstants.js';
+import { metadataVaultFromEnv, vaultFromEnv } from '../vaults/VaultSetupService.js';
+import { confirmed, onlyArgument, parseCommand, readSecret } from './CommandLineService.js';
 
-function parsed<T extends ParseArgsConfig>(command: string, config: T) {
-  try {
-    return parseArgs(config);
-  } catch (err) {
-    throw new UsageError(`cryptofort ${command}: ${(err as Error).message}`);
-  }
-}
-
-/** Reads a secret without showing it: typed at a hidden prompt, or piped in whole. */
-async function readSecret(name: string): Promise<string> {
-  if (!process.stdin.isTTY) return (await text(process.stdin)).replace(/\r?\n$/, '');
-  const hidden = new Writable({ write: (_chunk, _encoding, done) => done() });
-  // The interface turns the terminal's own echo off, so it opens before anyone is asked to type.
-  const prompt = createInterface({ input: process.stdin, output: hidden, terminal: true });
-  process.stderr.write(`Value for ${name} (hidden): `);
-  try {
-    return await new Promise<string>((resolve, reject) => {
-      prompt.once('line', resolve);
-      prompt.once('SIGINT', () => prompt.close());
-      prompt.once('close', () => reject(new Error('cryptofort add: cancelled, nothing stored')));
-    });
-  } finally {
-    prompt.close();
-    process.stderr.write('\n');
-  }
-}
-
-/** `cryptofort setup`: creates the vault, then connects it to Claude Code when that is installed. */
-export async function setupCommand(args: string[]): Promise<void> {
-  parsed('setup', { args, options: {} });
-  if (hasVaultEnv()) {
-    throw new Error(
-      'cryptofort setup: this shell already sets CRYPTOFORT_ variables, which win over the vault ' +
-        'setup would make. Unset them first, or keep using the vault they name',
-    );
-  }
-  const created = createVaultHome();
-  // Opening it proves the key and the database work before anything is connected to them.
-  await vaultFromEnv();
-  const { folder, envFile } = vaultHome();
-  console.log(created ? `Created a vault in ${folder}` : `Found your vault in ${folder}`);
-  if (created) console.log(`Back up ${envFile}: it holds the only key, and there is no recovery.`);
-
-  const claude = connectClaudeCode();
-  if (claude === 'added') console.log('Added it to Claude Code. Restart open sessions to use it.');
-  if (claude === 'already there') console.log('Claude Code already has a cryptofort server.');
-  if (claude === 'absent' || claude === 'failed') {
-    const [command, ...rest] = SERVER_COMMAND;
-    const config = { mcpServers: { cryptofort: { command, args: rest } } };
-    if (claude === 'failed') console.log('Claude Code would not add it.');
-    console.log(`\nAdd this to your MCP client:\n${JSON.stringify(config, null, 2)}`);
-  }
-  console.log(`
-Store a key:         npx cryptofort add stripe-key
-Use it, unprinted:   npx cryptofort run stripe-key -- node refund.js`);
-}
+const namespaceOption = { namespace: { type: 'string', short: 'n' } } as const;
 
 /** `cryptofort add`: stores one credential, replacing the value of one with the same name. */
 export async function addCommand(args: string[]): Promise<void> {
-  const { values, positionals } = parsed('add', {
+  const { values, positionals } = parseCommand('add', {
     args,
     allowPositionals: true,
     options: {
-      namespace: { type: 'string', short: 'n' },
+      ...namespaceOption,
       provider: { type: 'string' },
       description: { type: 'string' },
       tag: { type: 'string', multiple: true },
     },
   });
-  const [name, ...extra] = positionals;
-  if (!name) throw new UsageError('cryptofort add: name the credential to store');
-  if (extra.length > 0) {
-    throw new UsageError(
-      'cryptofort add: give only a name. The value is asked for, so it stays out of shell history',
-    );
-  }
+  const name = onlyArgument(
+    positionals,
+    'cryptofort add: give one name. The value is asked for, so it stays out of shell history',
+  );
   const vault = await vaultFromEnv();
   const secret = await readSecret(name);
   if (secret === '') throw new Error('cryptofort add: the value was empty, nothing stored');
@@ -91,16 +30,74 @@ export async function addCommand(args: string[]): Promise<void> {
   console.log(`Stored ${name}`);
 }
 
+/** `cryptofort import`: stores every value in a .env file under its own variable name. */
+export async function importCommand(args: string[]): Promise<void> {
+  const { values, positionals } = parseCommand('import', {
+    args,
+    allowPositionals: true,
+    options: { ...namespaceOption, replace: { type: 'boolean' } },
+  });
+  const file = onlyArgument(positionals, 'cryptofort import: give one file, such as .env');
+  let content: string;
+  try {
+    content = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  } catch (err) {
+    throw new Error(`cryptofort import: could not read ${file}`, { cause: err });
+  }
+  const namespace = values.namespace ?? DEFAULT_NAMESPACE;
+  const vault = await vaultFromEnv();
+  const taken = new Set((await vault.list({ namespace })).map((meta) => meta.name));
+  const stored: string[] = [];
+  const skipped: string[] = [];
+  for (const [name, secret] of Object.entries(parseEnv(content))) {
+    if (secret === undefined || secret === '') skipped.push(`${name} (empty)`);
+    // A vault's own key inside that vault helps nobody open it.
+    else if (name.startsWith('CRYPTOFORT_')) skipped.push(`${name} (vault setting)`);
+    else if (taken.has(name) && !values.replace) skipped.push(`${name} (already stored)`);
+    else {
+      await vault.put({ name, secret, namespace });
+      stored.push(name);
+    }
+  }
+  console.log(`Stored ${stored.length} from ${file}${stored.map((n) => `\n  ${n}`).join('')}`);
+  if (skipped.length > 0) {
+    console.log(`Skipped ${skipped.length}${skipped.map((n) => `\n  ${n}`).join('')}`);
+  }
+  if (stored.length > 0) console.log(`${file} is unchanged and still holds these values.`);
+}
+
 /** `cryptofort list`: one line per credential, never a value. */
 export async function listCommand(args: string[]): Promise<void> {
-  const { values } = parsed('list', {
-    args,
-    options: { namespace: { type: 'string', short: 'n' } },
-  });
-  const vault = await vaultFromEnv();
+  const { values } = parseCommand('list', { args, options: namespaceOption });
+  const vault = await metadataVaultFromEnv();
   const found = await vault.list({ namespace: values.namespace });
   if (found.length === 0) console.log('No credentials stored.');
   for (const { namespace, name, provider, description } of found) {
     console.log([`${namespace}/${name}`, provider, description].filter(Boolean).join('  '));
   }
+}
+
+/** `cryptofort remove`: deletes one credential for good, once a person or `--yes` confirms it. */
+export async function removeCommand(args: string[]): Promise<void> {
+  const { values, positionals } = parseCommand('remove', {
+    args,
+    allowPositionals: true,
+    options: { ...namespaceOption, yes: { type: 'boolean', short: 'y' } },
+  });
+  const name = onlyArgument(positionals, 'cryptofort remove: name the one credential to delete');
+  const namespace = values.namespace ?? DEFAULT_NAMESPACE;
+  const vault = await metadataVaultFromEnv();
+  if (!(await vault.list({ namespace })).some((meta) => meta.name === name)) {
+    throw new Error(`cryptofort remove: there is no ${name} in namespace ${namespace}`);
+  }
+  if (!values.yes) {
+    const kept = `cryptofort remove: ${name} was kept`;
+    if (!process.stdin.isTTY)
+      throw new Error(`${kept}. Add --yes to delete it without being asked`);
+    if (!(await confirmed(`Delete ${namespace}/${name}? There is no undo.`, kept))) {
+      throw new Error(kept);
+    }
+  }
+  await vault.remove(name, { namespace });
+  console.log(`Deleted ${name}`);
 }

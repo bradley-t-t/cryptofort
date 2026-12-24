@@ -10,19 +10,31 @@ import {
   resolveCredentials,
   runCommand,
 } from './services/runs/RunService.js';
-import { addCommand, listCommand, setupCommand } from './services/commands/VaultCommandService.js';
+import { keyCommand, setupCommand } from './services/commands/SetupCommandService.js';
+import {
+  addCommand,
+  importCommand,
+  listCommand,
+  removeCommand,
+} from './services/commands/VaultCommandService.js';
 import { createVaultHome, hasVaultEnv, vaultHome } from './services/vaults/VaultHomeService.js';
 import { VERSION } from './constants/versions/VersionConstants.js';
 
 const USAGE = `usage: cryptofort <command>
 
-  setup                        create a vault and connect it to Claude Code
+  setup [--key-in-file]        create a vault, keep its key in this computer's keychain, and
+                               connect it to Claude Code, Codex, Cursor and VS Code
   add <name>                   store a credential, typed at a hidden prompt or piped in
       [--namespace <ns>] [--provider <name>] [--description <text>] [--tag <tag>]...
+  import <file>                store every value in a .env file under its own name
+      [--namespace <ns>] [--replace]
   list [--namespace <ns>]      show what is stored, never the values
+  remove <name>                delete a credential for good
+      [--namespace <ns>] [--yes]
   run <name>... -- <command>   run a command with credentials in its environment
   mcp                          start the MCP server
       [--allow-secret-read] [--allow-write] [--allow-delete]
+  key                          show the master key, to back it up
   --version
 
 cryptofort run --help explains run in full.
@@ -74,7 +86,14 @@ async function main(argv: string[]): Promise<number | undefined> {
     await serve(rest);
     return undefined;
   }
-  const commands = { setup: setupCommand, add: addCommand, list: listCommand };
+  const commands = {
+    setup: setupCommand,
+    key: keyCommand,
+    add: addCommand,
+    import: importCommand,
+    list: listCommand,
+    remove: removeCommand,
+  };
   if (Object.hasOwn(commands, command)) {
     if (rest.includes('--help') || rest.includes('-h')) console.log(USAGE);
     else await commands[command as keyof typeof commands](rest);

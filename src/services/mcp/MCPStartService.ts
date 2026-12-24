@@ -1,6 +1,6 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Vault } from '../vaults/VaultService.js';
-import { vaultFromEnv } from '../vaults/VaultSetupService.js';
+import { metadataVaultFromEnv, vaultFromEnv } from '../vaults/VaultSetupService.js';
 import { buildServer } from './MCPServerService.js';
 
 // Expired rows are already unreadable; this sweep deletes them at start and every hour. It carries
@@ -27,7 +27,8 @@ export async function startMCPServer(args: string[]): Promise<void> {
     allowSecretRead: args.includes('--allow-secret-read'),
     allowDelete: args.includes('--allow-delete'),
   };
-  const vault = await vaultFromEnv();
+  const needsKey = access.allowSecretRead || access.allowWrite;
+  const vault = await (needsKey ? vaultFromEnv() : metadataVaultFromEnv());
   const server = buildServer(vault, access);
   startPurgeLoop(vault);
   await server.connect(new StdioServerTransport());
