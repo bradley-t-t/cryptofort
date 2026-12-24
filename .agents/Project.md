@@ -10,11 +10,13 @@ them.
   `src/services/mcp/MCPServerService.ts` (the `cryptofort/mcp` entry). Anything not exported from
   those two is internal and can change.
 - `src/MCP.ts` starts the `cryptofort-mcp` bin and `src/CLI.ts` starts the `cryptofort` bin.
-- `cryptofort setup` writes `~/.cryptofort/env` (settings and master key) and `~/.cryptofort/vault.db`.
-  That file is read only when no `CRYPTOFORT_*` variable is set, and is never overwritten.
+- `cryptofort setup` writes `~/.cryptofort/env` (settings) and `~/.cryptofort/vault.db`, and keeps the
+  master key in the keychain, or in `env` when there is none. That file is read only when no `CRYPTOFORT_*` variable is set, and is never overwritten.
 - `tsup.config.ts` names every entry so the built files keep their paths: `dist/index.*`,
   `dist/mcp/server.*`, `dist/mcp/bin.js`, `dist/cli/bin.js`. package.json `bin` and `exports` point
   at them, and machines that run the MCP server start `dist/mcp/bin.js` directly. Keep those paths.
+- `src/services/clients/ClientSetupService.ts` connects MCP clients. Check a client's own docs before
+  changing its file or format, and never rewrite a file that does not parse.
 - The exported class names (`Vault`, `Crypto`, `PostgresAdapter`, `SqliteAdapter`,
   `SupabaseAdapter`) are the published API. Keep them even though their files are named
   `*Service.ts`.
