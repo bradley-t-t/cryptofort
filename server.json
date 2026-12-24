@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bradley-t-t/cryptofort",
+  "title": "CryptoFort",
+  "description": "Encrypted vault that lets AI agents use your API keys without showing them the values",
+  "repository": {
+    "url": "https://github.com/bradley-t-t/cryptofort",
+    "source": "github"
+  },
+  "version": "2026.52.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "cryptofort",
+      "version": "2026.52.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ installed beside the package. By default it serves metadata only.
 
 ## Tools and permissions
 
-Tools live in `buildTools()` in `src/services/mcp/MCPServerService.ts`. `src/MCP.ts` reads the flags
+Tools live in `buildTools()` in `src/services/mcp/MCPServerService.ts`. `src/services/mcp/MCPStartService.ts` reads the flags
 from the command line, so a stray environment variable can never widen access.
 
 | Flag                  | Registers                                    |
@@ -43,6 +43,13 @@ from the command line, so a stray environment variable can never widen access.
   keep theirs.
 - The server holds the master key for its whole life: whoever can start it has the vault.
 
+- `cryptofort mcp` and the `cryptofort-mcp` bin start the same server. Only `cryptofort mcp` makes a
+  vault when nothing is configured, because a client installed from the MCP Registry has no setup
+  step. `cryptofort-mcp` refuses to start instead, so a launcher that lost its settings is noticed
+  and does not serve an empty vault.
+- `INSTRUCTIONS` in `MCPServerService.ts` tells the agent to use `cryptofort run` and never ask for
+  a value. Keep it true when `run` or `add` changes.
+
 ## Embedding
 
 `cryptofort/mcp` exports `buildServer(vault, access)` and `buildTools(vault, access)`.
@@ -63,6 +70,6 @@ exec cryptofort-mcp "$@"
 ```
 
 Without a global install, end the launcher with
-`exec npx -y -p cryptofort -p @modelcontextprotocol/sdk -p <driver> cryptofort-mcp "$@"`.
+`exec npx -y -p cryptofort -p <driver> cryptofort-mcp "$@"`.
 A common setup is two servers on one vault: metadata-only for the agent and `--allow-secret-read`
 for a worker process.

@@ -1,6 +1,6 @@
 # CryptoFort
 
-CryptoFort is an encrypted credential vault for Node.js that keeps secrets in SQLite, Postgres or Supabase. It is used to let AI agents look up credentials through an MCP server, and to hand those credentials to a command without printing them.
+CryptoFort is an encrypted vault that lets AI agents use your API keys without showing them the values: the agent finds a key by name, and CryptoFort hands the value straight to the command that needs it. Run `npx cryptofort setup` to create a vault on your machine and connect it to Claude Code, or to get the settings for any other MCP client. It is also a library for Node.js apps, and it can keep the vault in SQLite, Postgres or Supabase.
 
 [![CryptoFort](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbradley-t-t%2Fcryptofort%2Fmain%2Fpackage.json&query=%24.version&label=CryptoFort&logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/cryptofort)
 [![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbradley-t-t%2Fcryptofort%2Fmain%2Fpackage.json&query=%24.engines.node&label=Node.js&logo=nodedotjs&logoColor=white&color=5FA04E)](https://nodejs.org)

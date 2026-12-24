@@ -81,6 +81,22 @@ function protectFile(path: string): void {
   }
 }
 
+/** better-sqlite3 when the caller installed it, otherwise the SQLite built into Node, so a vault
+ * needs nothing compiled. Loaded here so importing the package never needs either. */
+async function loadDriver(): Promise<DatabaseCtor> {
+  try {
+    const mod = (await import('better-sqlite3')) as unknown as {
+      default?: DatabaseCtor;
+    } & DatabaseCtor;
+    return mod.default ?? mod;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code !== 'ERR_MODULE_NOT_FOUND' && code !== 'MODULE_NOT_FOUND') throw err;
+    const { DatabaseSync } = await import('node:sqlite');
+    return DatabaseSync as unknown as DatabaseCtor;
+  }
+}
+
 export class SqliteAdapter implements CredentialStore {
   private readonly path: string;
   private db: Db | undefined;
@@ -90,13 +106,12 @@ export class SqliteAdapter implements CredentialStore {
   }
 
   async init(): Promise<void> {
-    // Loaded here so importing the package for another store never needs better-sqlite3 installed.
-    const mod = (await import('better-sqlite3')) as unknown as {
-      default?: DatabaseCtor;
-    } & DatabaseCtor;
-    const Database = mod.default ?? mod;
+    const Database = await loadDriver();
     protectFile(this.path);
     this.db = new Database(this.path);
+    // The MCP server and the command line can hold the file at once. better-sqlite3 waits for a lock
+    // by default and Node's own driver does not.
+    this.db.exec('pragma busy_timeout = 5000');
     this.db.exec(SQLITE_TABLE_DDL);
   }
 

@@ -67,8 +67,8 @@ A secret returned into an agent's chat is written into its transcript, which is 
 read later. The credential then outlives the job it was fetched for by weeks. So the default MCP
 server serves metadata only. The agent finds which credential a job needs, and a separate process
 uses the value: `cryptofort run`, or a second MCP server started with `--allow-secret-read` for a
-worker. `credential_put` has the same problem in reverse: the agent had to type the secret. Seed
-vaults from a script that reads the value from the environment.
+worker. `credential_put` has the same problem in reverse: the agent had to type the secret. Store
+values with `cryptofort add`, which reads them from a hidden prompt or a pipe.
 
 ## Other properties to keep
 
@@ -86,6 +86,8 @@ vaults from a script that reads the value from the environment.
 
 - No users, roles or per-caller permissions. Anyone with the key and a connection reads everything.
   Namespaces organize credentials; they are not a permission boundary.
+- No wall between an agent and the key file: one that can run commands as the user can read
+  `~/.cryptofort/env`. The default tools keep values out of its way, not out of its reach.
 - No memory protection: a decrypted secret is an ordinary string a heap dump can read.
 - No audit trail: `lastAccessedAt` records that a secret was read, not by whom.
 - No secure deletion: `remove` issues a `delete`; backups and unvacuumed pages are the database's

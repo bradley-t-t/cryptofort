@@ -16,7 +16,7 @@ cryptofort run [--namespace <ns>] [--env-file <path>] <credential>[=<ENV_VAR>]..
 - `--namespace` (or `-n`) applies to every credential and defaults to `default`.
 - `--` is required. Everything after it runs as given, with no shell in between.
 - It reads the same variables as `cryptofort-mcp`, from its own environment or from `--env-file`
-  (a `NAME=value` file, `~/` allowed). An env file that anyone but its owner can read is refused,
+  (a `NAME=value` file, `~/` allowed). With neither, it opens the vault `cryptofort setup` made. An env file that anyone but its owner can read is refused,
   because a key others could read has to be treated as read.
 - The command gets this process's environment minus every `CRYPTOFORT_*` variable and
   `SUPABASE_SERVICE_ROLE_KEY`, and nothing from the env file. Named credentials are applied last,

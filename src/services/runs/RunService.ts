@@ -32,7 +32,7 @@ becomes STRIPE_SECRET_KEY.
 
 The vault is configured by the same environment variables as cryptofort-mcp,
 taken from this process's environment or from --env-file, a NAME=value file only
-its owner can read. The command inherits neither: it gets the credentials it was
+its owner can read. With neither, it is the vault cryptofort setup made. The command inherits neither: it gets the credentials it was
 named and nothing that would let it open the vault itself.`;
 
 /** A command line that cannot be run as written. The message is the whole report. */
@@ -158,7 +158,7 @@ export function loadEnvFile(given: string, target: NodeJS.ProcessEnv = process.e
     try {
       mode = statSync(path).mode;
     } catch {
-      throw new Error(`cryptofort run: no env file at ${path}`);
+      throw new Error(`cryptofort: no env file at ${path}`);
     }
     assertPrivate(path, mode);
     throw openErr;
@@ -177,7 +177,7 @@ export function loadEnvFile(given: string, target: NodeJS.ProcessEnv = process.e
 function assertPrivate(path: string, mode: number): void {
   if (process.platform !== 'win32' && (mode & 0o077) !== 0) {
     throw new Error(
-      `cryptofort run: ${path} can be read by other users; chmod 600 it, and treat the key ` +
+      `cryptofort: ${path} can be read by other users; chmod 600 it, and treat the key ` +
         `in it as exposed if anyone else could have read it`,
     );
   }

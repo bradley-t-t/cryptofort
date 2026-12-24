@@ -31,11 +31,13 @@ tools are the same on all three.
 - With no `limit`, Postgres caps a search at 1000 rows. SQLite applies none. Supabase applies none
   either, but PostgREST has its own server-side maximum.
 - SQLite keeps `tags` and `metadata` as JSON text and timestamps as text.
+- SQLite uses better-sqlite3 when it is installed and `node:sqlite` when it is not. Both must pass
+  the same statements, so use only what the two share.
 - SQLite allows one writer at a time: fine for one process, not for several agents sharing a vault.
 
 ## Environment variables
 
-The MCP server and `cryptofort run` read only these. The library takes constructor arguments
+The MCP server and the CLI read only these, or `~/.cryptofort/env` when none is set. The library takes constructor arguments
 instead.
 
 | Variable                     | Needed for | Default         | Purpose                                                    |

@@ -1,7 +1,8 @@
 {
   "name": "cryptofort",
-  "version": "2026.49.0",
-  "description": "Encrypted credential vault for agents",
+  "mcpName": "io.github.bradley-t-t/cryptofort",
+  "version": "2026.52.0",
+  "description": "Encrypted vault that lets AI agents use your API keys without showing them the values",
   "license": "MIT",
   "homepage": "https://github.com/bradley-t-t/cryptofort",
   "repository": {
@@ -23,7 +24,11 @@
     "agents",
     "supabase",
     "sqlite",
-    "postgres"
+    "postgres",
+    "mcp-server",
+    "claude-code",
+    "ai-agents",
+    "api-keys"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
@@ -63,18 +68,14 @@
     "prepare": "tsup"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "peerDependencies": {
-    "@modelcontextprotocol/sdk": ">=1.23.0",
     "@supabase/supabase-js": ">=2.0.0",
     "better-sqlite3": ">=11.0.0",
     "postgres": ">=3.4.0"
   },
   "peerDependenciesMeta": {
-    "@modelcontextprotocol/sdk": {
-      "optional": true
-    },
     "@supabase/supabase-js": {
       "optional": true
     },
@@ -87,7 +88,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@modelcontextprotocol/sdk": "^1.23.0",
     "@supabase/supabase-js": "^2.106.2",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26",
@@ -103,6 +103,7 @@
     "vitest": "^5.0.0"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.23.0",
     "zod": "^4.4.3"
   }
 }
