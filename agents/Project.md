@@ -77,3 +77,15 @@ A merge to `main` deploys nothing.
 - `Stores.md`: read before changing a store, the schema or the environment variables.
 - `MCP.md`: read before adding or changing an MCP tool or the server's start-up.
 - `Run.md`: read before changing `cryptofort run`.
+
+## Contributing
+
+- Open an issue before starting a large change, so its direction is agreed first. A small fix goes straight to a pull request.
+- Keep secrets, master keys and connection strings out of issues, pull requests and logs, and use made-up values in tests.
+- Report a security problem as `Security.md` says, never in a public issue.
+- Fork, branch from `main`, keep the pull request to one change, and leave `version` in package.json alone.
+- `npm run format` and `npm run lint:fix` fix most of what the first two checks report.
+- Try the change on a throwaway vault, not one that holds real credentials.
+- Say in the pull request what changed, why, how it was tried, and what it changes about who can read, write or delete a secret.
+- Leave AI tool credits out of commits, the title and the description: `check` refuses them.
+- Use only code whose license allows it in an MIT project, which rules out the GPL.

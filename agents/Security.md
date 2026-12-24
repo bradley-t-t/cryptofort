@@ -92,3 +92,14 @@ vaults from a script that reads the value from the environment.
   business.
 - No defense once `CRYPTOFORT_MASTER_KEY` is out. A database dump without it is useless; the two
   together are a full compromise. A lost key is a lost vault: there is no recovery.
+
+## Reporting a problem
+
+- Use a [private security advisory](https://github.com/bradley-t-t/cryptofort/security/advisories/new). If that is not
+  available, open an issue that says only that a security report is waiting, with no details.
+- Include what an attacker gains and needs to start with, the affected version, store and Node
+  version, and a minimal reproduction.
+- Fixes land on the latest release only, so check the problem is still there on it.
+- Out of scope: anything that assumes possession of the master key, the database credentials or the
+  host; the plain-text columns above; `--allow-secret-read` returning a secret to its caller; and a
+  dependency advisory with no path through this package's code.
