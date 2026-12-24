@@ -20,6 +20,9 @@ interface Hit {
 }
 
 const PAGE = 1000;
+// Elasticsearch refuses a write that raced another on the same record. Trying again always works in
+// the end, because each refusal means the other write went through.
+const RETRIES = 50;
 
 function statusOf(err: unknown): number | undefined {
   return (err as { statusCode?: number }).statusCode;
@@ -67,7 +70,7 @@ export class ElasticsearchAdapter extends KeyedStore {
   }
 
   protected async updateRow(key: string, patch: TextRow): Promise<void> {
-    const options = { refresh: 'true', retry_on_conflict: 5 };
+    const options = { refresh: 'true', retry_on_conflict: RETRIES };
     await this.unlessMissing(this.send('POST', `/_update/${key}`, { doc: patch }, options));
   }
 

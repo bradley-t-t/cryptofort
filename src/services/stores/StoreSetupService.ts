@@ -50,7 +50,11 @@ async function supabaseStore(): Promise<CredentialStore> {
 
 async function mysqlStore(variable: string): Promise<CredentialStore> {
   const { createPool } = await driver('mysql2', import('mysql2/promise'));
-  return new MySQLAdapter(createPool(requireEnv(variable)));
+  const uri = requireEnv(variable);
+  // Without TLS, MySQL's default login first asks the server for its public key, which the driver
+  // refuses because someone on the network could answer. Inside one computer there is no network.
+  const local = /@(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(uri);
+  return new MySQLAdapter(createPool({ uri, ...(local ? { allowPublicKeyRetrieval: true } : {}) }));
 }
 
 async function sqlServerStore(): Promise<CredentialStore> {

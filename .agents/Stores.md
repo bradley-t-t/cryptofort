@@ -40,6 +40,7 @@ the same on all of them.
 - Redis can drop keys when memory is full. Tell nobody to use a server with an eviction policy other
   than `noeviction`, or one with no persistence.
 - DynamoDB refuses a credential over 400 KB.
+- A MySQL server on another machine needs TLS for its default login: end the URL with `?ssl={}`.
 - A `CRYPTOFORT_MONGODB_URL` with no database name uses `cryptofort`, not the driver's `test`.
 
 ## Known differences
