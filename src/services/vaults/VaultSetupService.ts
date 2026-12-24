@@ -4,6 +4,7 @@ import { SqliteAdapter } from '../stores/SQLiteService.js';
 import { SupabaseAdapter } from '../stores/SupabaseService.js';
 import { PostgresAdapter } from '../stores/PostgresService.js';
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
+import { hasVaultEnv, loadVaultHome } from './VaultHomeService.js';
 import { readEnv, requireEnv } from '../../utils/environment/EnvironmentUtility.js';
 
 export function cryptoFromEnv(): Crypto {
@@ -52,9 +53,14 @@ export async function adapterFromEnv(): Promise<CredentialStore> {
   throw new Error(`cryptofort: unknown CRYPTOFORT_ADAPTER '${kind}'`);
 }
 
-/** The vault the environment describes. The store is built first, so a bad store setting is
+/** The vault the environment describes, or the one `cryptofort setup` made when it describes none.
+ * The store is built first, so a bad store setting is
  * reported before a missing master key. */
 export async function vaultFromEnv(): Promise<Vault> {
+  loadVaultHome();
+  if (!hasVaultEnv() && !readEnv('SUPABASE_URL')) {
+    throw new Error('cryptofort: there is no vault yet. Run: npx cryptofort setup');
+  }
   const adapter = await adapterFromEnv();
   return new Vault({ adapter, crypto: cryptoFromEnv() });
 }

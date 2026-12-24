@@ -2,7 +2,8 @@
 
 `cryptofort` is an encrypted credential vault for Node. It stores secrets in SQLite, Postgres or
 Supabase, sealed with AES-256-GCM. It also ships an MCP server (`cryptofort-mcp`) and a CLI
-(`cryptofort run`) that hands credentials to a command without printing them.
+(`cryptofort`) that sets a vault up, stores credentials and hands them to a command without printing
+them.
 
 ## Where things live
 
@@ -10,6 +11,8 @@ Supabase, sealed with AES-256-GCM. It also ships an MCP server (`cryptofort-mcp`
   `src/services/mcp/MCPServerService.ts` (the `cryptofort/mcp` entry). Anything not exported from
   those two is internal and can change.
 - `src/MCP.ts` starts the `cryptofort-mcp` bin and `src/CLI.ts` starts the `cryptofort` bin.
+- `cryptofort setup` writes `~/.cryptofort/env` (settings and master key) and `~/.cryptofort/vault.db`.
+  That file is read only when no `CRYPTOFORT_*` variable is set, and is never overwritten.
 - `tsup.config.ts` names every entry so the built files keep their paths: `dist/index.*`,
   `dist/mcp/server.*`, `dist/mcp/bin.js`, `dist/cli/bin.js`. package.json `bin` and `exports` point
   at them, and machines that run the MCP server start `dist/mcp/bin.js` directly. Keep those paths.
@@ -19,7 +22,7 @@ Supabase, sealed with AES-256-GCM. It also ships an MCP server (`cryptofort-mcp`
 
 ## Commands
 
-Node 22.18 or newer to build and test; the package itself runs on Node 22 or newer. Run these in
+Node 22.18 or newer to build and test; the package itself runs on Node 22.13 or newer. Run these in
 CI's order before opening a pull request:
 
 ```bash
@@ -41,8 +44,10 @@ Use `npm install` only to change the lockfile.
   table or key at fault and what to do about it.
 - Never log a secret: not in an error, a debug line or a test fixture that looks real.
 - The MCP server writes diagnostics to stderr, because stdout is the protocol channel.
-- Database drivers and the MCP SDK are optional peer dependencies. Import them with
-  `await import(...)` so nobody installs a client they do not use.
+- Database drivers are optional peer dependencies. Import them with `await import(...)` so nobody
+  installs a client they do not use.
+- `npx cryptofort setup` must work with nothing else installed, so the MCP SDK is a dependency and
+  SQLite falls back to the one built into Node.
 - No test may need a running database server: the Postgres and Supabase tests drive fakes and
   SQLite runs in memory. A test that needs a server stops being run.
 - Anything touching crypto or expiry gets a test: those are the two places where a silent bug
@@ -62,11 +67,12 @@ Use `npm install` only to change the lockfile.
 
 ## Releasing
 
-1. Bump `version` in package.json in a normal pull request. The scheme is `YEAR.WEEK.PATCH`; npm
+1. Bump `version` in package.json and both versions in `server.json` in a normal pull request. The scheme is `YEAR.WEEK.PATCH`; npm
    refuses a version it already published.
 2. After it merges, publish a GitHub Release from `main`. `.github/workflows/publish.yml` builds,
    runs the tests, packs once and publishes to npm as `cryptofort` (trusted publishing) and to
-   GitHub Packages as `@bradley-t-t/cryptofort`.
+   GitHub Packages as `@bradley-t-t/cryptofort`, then lists `server.json` in the MCP Registry, which
+   refuses it unless its name matches `mcpName` in package.json.
 3. Keep the file name `publish.yml`: npm's trusted publisher is registered to it.
 
 A merge to `main` deploys nothing.

@@ -1,6 +1,6 @@
 name: Publish package
 
-# Both registries get every release. npm carries the canonical unscoped name and
+# Both package registries get every release, and then the MCP Registry lists it. npm carries the canonical unscoped name and
 # publishes through trusted publishing: no token is stored, npm trades the npm
 # job's OIDC identity for a one-time credential, and it signs provenance as it
 # goes. That needs this repository and publish.yml registered as the package's
@@ -20,6 +20,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.28
 
 jobs:
   build:
@@ -90,3 +93,34 @@ jobs:
         working-directory: package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The MCP Registry holds only server.json and checks it against the package on
+  # npm, so it goes last. It signs in with this job's OIDC identity.
+  mcp-registry:
+    needs: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download mcp-publisher and check its signature
+        run: |
+          archive=mcp-publisher_linux_amd64.tar.gz
+          release="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl -fsSLO "$release/$archive"
+          curl -fsSLO "$release/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Wait until npm serves the version
+        run: |
+          version=$(jq -r '.packages[0].version' server.json)
+          curl -fsS --retry 20 --retry-delay 15 --retry-all-errors -o /dev/null \
+            "https://registry.npmjs.org/cryptofort/$version"
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

@@ -10,13 +10,35 @@ import {
   resolveCredentials,
   runCommand,
 } from './services/runs/RunService.js';
+import { addCommand, listCommand, setupCommand } from './services/commands/VaultCommandService.js';
+import { createVaultHome, hasVaultEnv, vaultHome } from './services/vaults/VaultHomeService.js';
 import { VERSION } from './constants/versions/VersionConstants.js';
 
-const USAGE = `${RUN_USAGE}
+const USAGE = `usage: cryptofort <command>
 
-       cryptofort --version`;
+  setup                        create a vault and connect it to Claude Code
+  add <name>                   store a credential, typed at a hidden prompt or piped in
+      [--namespace <ns>] [--provider <name>] [--description <text>] [--tag <tag>]...
+  list [--namespace <ns>]      show what is stored, never the values
+  run <name>... -- <command>   run a command with credentials in its environment
+  mcp                          start the MCP server
+      [--allow-secret-read] [--allow-write] [--allow-delete]
+  --version
 
-async function main(argv: string[]): Promise<number> {
+cryptofort run --help explains run in full.`;
+
+/** Starts the MCP server. A client that was only told to start it has no setup step, so the first
+ * start makes the vault. Any vault or Supabase setting means one was meant, and it must open. */
+async function serve(args: string[]): Promise<void> {
+  if (!hasVaultEnv() && !process.env.SUPABASE_URL && createVaultHome()) {
+    console.error(`cryptofort: created a vault in ${vaultHome().folder}`);
+  }
+  const { startMCPServer } = await import('./services/mcp/MCPStartService.js');
+  await startMCPServer(args);
+}
+
+/** Returns the exit code, or undefined while the MCP server is left running. */
+async function main(argv: string[]): Promise<number | undefined> {
   const [command, ...rest] = argv;
   if (command === '--version' || command === '-v') {
     console.log(VERSION);
@@ -29,6 +51,16 @@ async function main(argv: string[]): Promise<number> {
   if (command === undefined) {
     console.error(USAGE);
     return 2;
+  }
+  if (command === 'mcp') {
+    await serve(rest);
+    return undefined;
+  }
+  const commands = { setup: setupCommand, add: addCommand, list: listCommand };
+  if (Object.hasOwn(commands, command)) {
+    if (rest.includes('--help') || rest.includes('-h')) console.log(USAGE);
+    else await commands[command as keyof typeof commands](rest);
+    return 0;
   }
   if (command !== 'run') throw new UsageError(`cryptofort: unknown command '${command}'`);
   if (rest[0] === '--help' || rest[0] === '-h') {
@@ -64,13 +96,24 @@ async function main(argv: string[]): Promise<number> {
   return result.code ?? 1;
 }
 
+// Node 22 calls its built-in SQLite experimental on every start, which is noise to someone storing a
+// key. Every other warning still prints.
+process.removeAllListeners('warning');
+process.on('warning', (warning) => {
+  if (warning.name !== 'ExperimentalWarning') console.error(`${warning.name}: ${warning.message}`);
+});
+
 main(process.argv.slice(2)).then(
-  (code) => process.exit(code),
+  (code) => {
+    if (code !== undefined) process.exit(code);
+  },
   (err) => {
     // Known failures print one sentence that says what to fix; only unexpected ones get a stack
     // trace. No message carries a credential: the values exist only in the command's environment.
     if (err instanceof UsageError) {
-      console.error(`${err.message}\n\n${RUN_USAGE}`);
+      console.error(
+        `${err.message}\n\n${err.message.startsWith('cryptofort run') ? RUN_USAGE : USAGE}`,
+      );
       process.exit(2);
     }
     if (err instanceof Error && err.message.startsWith('cryptofort')) {

@@ -9,6 +9,7 @@ const define = { __CRYPTOFORT_VERSION__: JSON.stringify(version) };
 
 // Library entries ship ESM, CJS and types; the bins run only as ESM. Both configs build at once,
 // so neither cleans (one could delete the other's output): dist is removed once, before both.
+// node:sqlite only exists under its full name, so the node: prefix is kept on every import.
 export default defineConfig(async () => {
   await rm('dist', { recursive: true, force: true });
   return [
@@ -18,6 +19,7 @@ export default defineConfig(async () => {
       dts: true,
       clean: false,
       target: 'node22',
+      removeNodeProtocol: false,
       define,
     },
     {
@@ -26,6 +28,7 @@ export default defineConfig(async () => {
       dts: false,
       clean: false,
       target: 'node22',
+      removeNodeProtocol: false,
       define,
     },
   ];
