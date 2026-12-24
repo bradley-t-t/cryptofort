@@ -1,0 +1,22 @@
+{
+  "runs": [
+    {
+      "ran": "2026-12-24",
+      "read": 54,
+      "skipped": 0,
+      "spotted": 0,
+      "left": 0
+    }
+  ],
+  "decisions": {
+    "review finding 7": "no tests added, tests are written only when asked for; each guard was proved with a throwaway script",
+    "review finding 5": "accepted, reading the process environment is a service and an error class is a model",
+    "package.json": "version is left alone, a release is a separate act",
+    "src/services/crypto/CryptoService.ts": "keeps its published class name Crypto",
+    "src/services/clients/ClientSetupService.ts": "no guard is possible against another program that takes no lock, and nothing slow sits between its read and its swap",
+    "src/services/stores/KeyedStoreService.ts": "no `reseal`, because no record without name binding was ever written to these stores",
+    "src/services/vaults/VaultService.ts": "a lost first-read reseal is fixed with a new optional store method and not a changed `update`, so a store written by a user of the package still compiles and stays safe",
+    "ralph loop": "its script and stop hook act on this machine's folder and the worktree is on the Pi, so the rounds are run by the session against the same three end conditions"
+  },
+  "misses": []
+}

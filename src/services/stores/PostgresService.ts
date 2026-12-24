@@ -1,5 +1,9 @@
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
-import type { CredentialMeta, SealedRecord } from '../../models/credentials/SealedRecord.js';
+import type {
+  CredentialMeta,
+  SealedRecord,
+  SealedSecret,
+} from '../../models/credentials/SealedRecord.js';
 import type { ListOptions, SearchOptions } from '../../models/credentials/CredentialInput.js';
 import { POSTGRES_INDEX_DDL, POSTGRES_TABLE_DDL } from '../../constants/stores/SchemaConstants.js';
 import {
@@ -45,6 +49,16 @@ export class PostgresAdapter implements CredentialStore {
     if (!Object.keys(payload).length) return;
     await this.sql`update cryptofort_credentials set ${this.sql(payload)}
       where namespace = ${namespace} and name = ${name}`;
+  }
+
+  async reseal(
+    namespace: string,
+    name: string,
+    openedIv: string,
+    sealed: SealedSecret,
+  ): Promise<void> {
+    await this.sql`update cryptofort_credentials set ${this.sql(toPatch(sealed))}
+      where namespace = ${namespace} and name = ${name} and secret_iv = ${openedIv}`;
   }
 
   async findByName(namespace: string, name: string): Promise<SealedRecord | null> {

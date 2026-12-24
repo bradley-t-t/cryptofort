@@ -1,4 +1,4 @@
-import type { CredentialMeta, SealedRecord } from '../credentials/SealedRecord.js';
+import type { CredentialMeta, SealedRecord, SealedSecret } from '../credentials/SealedRecord.js';
 import type { ListOptions, SearchOptions } from '../credentials/CredentialInput.js';
 
 /** Persistence contract. Implementations treat the sealed secret as opaque. */
@@ -7,6 +7,9 @@ export interface CredentialStore {
   init(): Promise<void>;
   insert(row: SealedRecord): Promise<void>;
   update(namespace: string, name: string, patch: Partial<SealedRecord>): Promise<void>;
+  /** Replaces the sealed fields only while the record still holds `openedIv`, so a newer secret is
+   * kept. Without it, a record sealed before name binding stays unbound until its next put. */
+  reseal?(namespace: string, name: string, openedIv: string, sealed: SealedSecret): Promise<void>;
   findByName(namespace: string, name: string): Promise<SealedRecord | null>;
   searchMeta(query: string, opts: SearchOptions): Promise<CredentialMeta[]>;
   listMeta(opts: ListOptions): Promise<CredentialMeta[]>;

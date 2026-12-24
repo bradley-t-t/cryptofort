@@ -12,6 +12,8 @@ import type {
 } from '../../models/credentials/CredentialInput.js';
 import { DEFAULT_NAMESPACE } from '../../constants/credentials/CredentialConstants.js';
 
+const MAX_PUT_ATTEMPTS = 5;
+
 function sealedFields(s: Sealed): SealedSecret {
   return { secretCiphertext: s.ciphertext, secretIv: s.iv, secretTag: s.tag, keyId: s.keyId };
 }
@@ -23,8 +25,8 @@ function toSealed(r: SealedSecret): Sealed {
 export interface VaultOptions {
   adapter: CredentialStore;
   crypto: Crypto;
-  /** Lets get() open records sealed before name binding, and reseal them bound on that first read.
-   * Default true; set false once every record has been read or put, to refuse unbound ones. */
+  /** Lets get() open records sealed before name binding. It binds them if the store has `reseal`;
+   * otherwise only the next put does. Default true; false refuses unbound records. */
   allowUnboundLegacy?: boolean;
 }
 
@@ -70,33 +72,47 @@ export class Vault {
     return meta.expiresAt !== null && Date.parse(meta.expiresAt) <= Date.now();
   }
 
-  async put(input: CredentialInput): Promise<void> {
+  /** Creates or updates one credential. With `replace: false` a live one is left alone. Returns
+   * whether the credential was stored. */
+  async put(input: CredentialInput, opts: { replace?: boolean } = {}): Promise<boolean> {
     const namespace = input.namespace ?? DEFAULT_NAMESPACE;
     this.checkIdentifiers(namespace, input.name);
-    const sealed = await this.crypto.seal(input.secret, this.aad(namespace, input.name));
+    const sealed = sealedFields(
+      await this.crypto.seal(input.secret, this.aad(namespace, input.name)),
+    );
     const now = new Date().toISOString();
     const expiresAt = input.expiresAt == null ? null : this.normalizeExpiry(input.expiresAt);
-    const existing = await this.adapter.findByName(namespace, input.name);
-    if (existing) {
-      if (this.isExpired(existing)) {
-        // The old record already expired, so replace it whole: its stale expiry, description or tags
-        // must not carry over and kill the new secret.
-        await this.adapter.remove(namespace, input.name);
-      } else {
-        const patch: Partial<SealedRecord> = {
-          ...sealedFields(sealed),
-          updatedAt: now,
-        };
-        if (input.description !== undefined) patch.description = input.description;
-        if (input.tags !== undefined) patch.tags = input.tags;
-        if (input.provider !== undefined) patch.provider = input.provider;
-        if (input.metadata !== undefined) patch.metadata = input.metadata;
-        if (input.expiresAt !== undefined) patch.expiresAt = expiresAt;
+    const record = this.newRecord(input, namespace, sealed, now, expiresAt);
+    const patch = this.updatePatch(input, sealed, now, expiresAt);
+    for (let attempt = 0; attempt < MAX_PUT_ATTEMPTS; attempt++) {
+      const existing = await this.adapter.findByName(namespace, input.name);
+      if (existing && !this.isExpired(existing)) {
+        if (opts.replace === false) return false;
         await this.adapter.update(namespace, input.name, patch);
-        return;
+        // The record can be deleted, or reach its old expiry, between the read and the update. Only a
+        // live one counts as stored.
+        const stored = await this.adapter.findByName(namespace, input.name);
+        if (stored && !this.isExpired(stored)) return true;
+        continue;
       }
+      // An expired record is replaced whole, so its old expiry cannot kill the new secret. Deleting
+      // by expiry, not by name, keeps a secret stored since the read.
+      if (existing) await this.adapter.removeExpired(new Date().toISOString());
+      if (await this.insertUnlessTaken(record)) return true;
     }
-    const record: SealedRecord = {
+    throw new Error(
+      `cryptofort: ${input.name} was not stored because other writers kept changing it. Try again`,
+    );
+  }
+
+  private newRecord(
+    input: CredentialInput,
+    namespace: string,
+    sealed: SealedSecret,
+    now: string,
+    expiresAt: string | null,
+  ): SealedRecord {
+    return {
       id: globalThis.crypto.randomUUID(),
       namespace,
       name: input.name,
@@ -108,9 +124,36 @@ export class Vault {
       updatedAt: now,
       lastAccessedAt: null,
       expiresAt,
-      ...sealedFields(sealed),
+      ...sealed,
     };
-    await this.adapter.insert(record);
+  }
+
+  // Leaves out every field the input omits, so an update keeps its stored value.
+  private updatePatch(
+    input: CredentialInput,
+    sealed: SealedSecret,
+    now: string,
+    expiresAt: string | null,
+  ): Partial<SealedRecord> {
+    const patch: Partial<SealedRecord> = { ...sealed, updatedAt: now };
+    if (input.description !== undefined) patch.description = input.description;
+    if (input.tags !== undefined) patch.tags = input.tags;
+    if (input.provider !== undefined) patch.provider = input.provider;
+    if (input.metadata !== undefined) patch.metadata = input.metadata;
+    if (input.expiresAt !== undefined) patch.expiresAt = expiresAt;
+    return patch;
+  }
+
+  // Returns false when another writer took the name first. Stores report a taken name in different
+  // ways, so a failed insert counts as taken only if the record is there.
+  private async insertUnlessTaken(record: SealedRecord): Promise<boolean> {
+    try {
+      await this.adapter.insert(record);
+      return true;
+    } catch (err) {
+      if (!(await this.adapter.findByName(record.namespace, record.name))) throw err;
+      return false;
+    }
   }
 
   async get(name: string, opts: { namespace?: string } = {}): Promise<string | null> {
@@ -119,8 +162,8 @@ export class Vault {
     const record = await this.adapter.findByName(namespace, name);
     if (!record) return null;
     if (this.isExpired(record)) {
-      // Expired: delete it now instead of handing out a secret the purge has not reached yet.
-      await this.adapter.remove(namespace, name);
+      // Delete by expiry, not by name, so a secret stored since the read is kept.
+      await this.adapter.removeExpired(new Date().toISOString());
       return null;
     }
     const sealed = toSealed(record);
@@ -133,17 +176,21 @@ export class Vault {
       // Records sealed before name binding have no AAD, so try again without it. If that also fails,
       // its error goes up.
       secret = await this.crypto.open(sealed);
-      // It opened, so reseal it with the binding and write back only the sealed fields. Best
-      // effort: if the write fails, the secret is still returned and the next read tries again.
-      try {
-        const resealed = await this.crypto.seal(secret, aad);
-        await this.adapter.update(namespace, name, sealedFields(resealed));
-      } catch {
-        // Ignore: the upgrade is retried on the next read.
-      }
+      await this.bindToName(record, secret, aad);
     }
     await this.adapter.touchAccessed(namespace, name);
     return secret;
+  }
+
+  // Best effort: if the write fails, get() still returns the secret and the next read tries again.
+  private async bindToName(record: SealedRecord, secret: string, aad: string): Promise<void> {
+    if (!this.adapter.reseal) return;
+    try {
+      const resealed = sealedFields(await this.crypto.seal(secret, aad));
+      await this.adapter.reseal(record.namespace, record.name, record.secretIv, resealed);
+    } catch {
+      // Ignore: the upgrade is retried on the next read.
+    }
   }
 
   // search/list drop expired rows that no purge has reached yet, so an expiry

@@ -13,8 +13,8 @@
 
 - AES-256-GCM through Web Crypto (`src/services/crypto/CryptoService.ts`).
 - The key is 32 bytes, base64, read from `CRYPTOFORT_MASTER_KEY`, or from the keychain entry named by
-  `CRYPTOFORT_KEYCHAIN` when that is unset. It is never written to the
-  database. Any other length is refused at construction.
+  `CRYPTOFORT_KEYCHAIN` when that is unset. It is never written to the database. Any other length is
+  refused at construction.
 - Every seal uses a fresh random 12-byte IV, stored beside the ciphertext, so the same secret
   written twice gives different ciphertext.
 - The 16-byte tag sits in its own column and is checked on every read.
@@ -22,9 +22,9 @@
   tag but not stored. So a sealed value copied onto another row fails the tag check instead of
   opening there. Someone with write access can destroy a record but cannot swap one in.
 - Names and namespaces holding a NUL character are refused, because NUL separates them in the AAD.
-- Records sealed before AAD binding existed still open without it. The first successful read
-  reseals them with the binding and writes them back, even on a read-only MCP server. A write that
-  lands during that first-read reseal can be overwritten by it.
+- Records sealed without AAD binding still open. The first successful read reseals them with it where
+  the store has `reseal`, even on a read-only MCP server, and only while the record still holds the
+  IV that was opened, so a secret stored meanwhile is kept.
 - `new Vault({ ..., allowUnboundLegacy: false })` refuses unbound records outright.
 
 ## Where setup keeps the key
@@ -46,7 +46,8 @@ records with the `keys` map, so rotating a key is a config change:
 
 1. Build `Crypto` with the new `key`, a new `keyId`, and `keys` holding both the new key and the
    old one under its old id.
-2. Read every record and `put` it back to reseal it under the new key.
+2. Stop every other writer, because a secret stored between the read and the `put` is overwritten.
+   Then read every record and `put` it back to reseal it under the new key.
 3. Once no record names the old `keyId`, drop it from `keys` and destroy the old key.
 
 The MCP server cannot rotate: it builds `Crypto` from `CRYPTOFORT_MASTER_KEY` and
@@ -58,19 +59,17 @@ if the old key leaked, rotate each credential at its provider.
 
 - Expiry is checked on read. `get` deletes an expired record and returns `null`; search and list
   skip it even while the row exists.
-- `purgeExpired()` deletes the rows. The MCP server runs it at start and every hour, whether or not
-  `--allow-write` is on, because it carries out a decision the owner already made.
 - `put` on a record that has already expired deletes it and writes the new one whole, so a stale
   expiry or tag set cannot carry over and kill the new secret.
-- Timestamps are stored as canonical UTC ISO 8601. SQLite compares them as text, so a value in
-  another offset or format would sort wrongly and its expiry would never fire.
+- `get` and `put` delete an expired record through `removeExpired`, never by name, so a secret stored
+  meanwhile is kept.
+- `purgeExpired()` deletes the rows. `MCP.md` says when the MCP server runs it.
 - Expiry limits exposure over time. It is not revocation: a leaked secret must be rotated at its
   provider.
 
 ## The permission model
 
-- MCP tools are gated by omission: a server started without a permission never registers the tools
-  it covers. There is no handler that checks a flag, so there is nothing for a model to argue past.
+- `MCP.md` lists the permissions and says how a tool is kept behind one.
 - Reading a secret is the only operation that produces plain text. Writing can be undone by
   writing again. Deleting cannot be undone. That is why each has its own flag.
 
@@ -92,8 +91,6 @@ values with `cryptofort add`, which reads them from a hidden prompt or a pipe.
   stderr like a database log.
 - A new SQLite file is created with mode 0600, and an existing one readable by group or others
   gets one warning at start (not on Windows).
-- Row-level security is enabled on the Supabase table as defense in depth; the rows hold
-  ciphertext either way.
 
 ## What it does not protect
 
@@ -111,8 +108,9 @@ values with `cryptofort add`, which reads them from a hidden prompt or a pipe.
 
 ## Reporting a problem
 
-- Use a [private security advisory](https://github.com/bradley-t-t/cryptofort/security/advisories/new). If that is not
-  available, open an issue that says only that a security report is waiting, with no details.
+- Use a [private security advisory](https://github.com/bradley-t-t/cryptofort/security/advisories/new).
+  If that is not available, open an issue that says only that a security report is waiting, with no
+  details.
 - Include what an attacker gains and needs to start with, the affected version, store and Node
   version, and a minimal reproduction.
 - Fixes land on the latest release only, so check the problem is still there on it.

@@ -4,7 +4,7 @@ import { Vault } from './VaultService.js';
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
 import { adapterFromEnv } from '../stores/StoreSetupService.js';
 import { hasVaultEnv, loadVaultHome } from './VaultHomeService.js';
-import { readEnv, requireEnv } from '../../utils/environment/EnvironmentUtility.js';
+import { readEnv, requireEnv } from '../environment/EnvironmentService.js';
 
 /** The master key: from the environment, or from the keychain entry the settings name. */
 export function masterKeyFromEnv(): string {

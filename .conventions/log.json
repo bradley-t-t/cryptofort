@@ -1,0 +1,129 @@
+{
+  "ran": "2026-12-24",
+  "rules": {
+    "folders": 1,
+    "names": 1,
+    "migrations": 1,
+    "shared-state": 1,
+    "tests": 1,
+    "comments": 1,
+    "md-files": 1,
+    "what-stays-as-it-is": 1
+  },
+  "files": {
+    ".agents/MCP.md": "c8c81ffb7895 md-files:ec0bb9377522",
+    ".agents/Project.md": "cd5edd519958 md-files:68169caef2eb",
+    ".agents/Run.md": "898b2134e112 md-files:5a47c59a8421",
+    ".agents/Security.md": "075ff4db58dd md-files:23700da3fc3e",
+    ".agents/Stores.md": "4368244a4e71 md-files:cbf2f905787e",
+    "README.md": "614e677b2190",
+    "eslint.config.js": "f3bbfebbb3da",
+    "src/CLI.ts": "c2fb33ca7e16",
+    "src/MCP.ts": "a6dab673ee2c",
+    "src/constants/commands/UsageConstants.ts": "5f67217f8a24",
+    "src/constants/credentials/CredentialConstants.ts": "310992bab827",
+    "src/constants/stores/SchemaConstants.ts": "00fd5b5dd22f",
+    "src/constants/versions/VersionConstants.ts": "671698fe5cae",
+    "src/index.ts": "0067f0260f41",
+    "src/models/commands/UsageError.ts": "fe09ccb1b722",
+    "src/models/credentials/CredentialInput.ts": "ca6dff170be1",
+    "src/models/credentials/SealedRecord.ts": "996f4c202ee8",
+    "src/models/environment/EnvValueError.ts": "bf084e987452",
+    "src/models/runs/RunPlan.ts": "edba24d229ac",
+    "src/models/stores/CredentialStore.ts": "f10d4175bff4",
+    "src/services/clients/ClientSetupService.ts": "af7f19edb052",
+    "src/services/commands/CommandLineService.ts": "4eda9fcfbfe2",
+    "src/services/commands/SetupCommandService.ts": "b675949dcec1",
+    "src/services/commands/VaultCommandService.ts": "3871c4ee0531",
+    "src/services/crypto/CryptoService.ts": "a2877fc4f012",
+    "src/services/crypto/__tests__/CryptoService.test.ts": "25a5105130c4 tests:8234bf31916f",
+    "src/services/environment/EnvironmentFileService.ts": "34381b8a1b6c",
+    "src/services/environment/EnvironmentService.ts": "c8dd2f4efb1a",
+    "src/services/environment/__tests__/EnvironmentFileService.test.ts": "073b56c8ddb4 tests:4e2ecbdf72f3",
+    "src/services/environment/__tests__/EnvironmentService.test.ts": "49822f8d8552 tests:45b0e6a6ae14",
+    "src/services/keychain/KeychainService.ts": "4fdc9379df60",
+    "src/services/mcp/MCPServerService.ts": "e4f9f52250ed",
+    "src/services/mcp/MCPStartService.ts": "4b1b05f4108d shared-state:ffa145f01ecc",
+    "src/services/mcp/__tests__/MCPServerService.test.ts": "7f55f56d94db tests:d90d5f818901",
+    "src/services/runs/RunService.ts": "48054444e714",
+    "src/services/runs/__tests__/RunService.test.ts": "66c3ca362de0 tests:986423ad05e2",
+    "src/services/stores/DynamoDBService.ts": "6428e144a1c6",
+    "src/services/stores/ElasticsearchService.ts": "545a239135f5",
+    "src/services/stores/KeyedStoreService.ts": "b61772e23445 shared-state:b68e26ef3843",
+    "src/services/stores/MongoDBService.ts": "32a12fb2e5a3",
+    "src/services/stores/MySQLService.ts": "a0549a609ab6",
+    "src/services/stores/OracleService.ts": "0a01b73acb52",
+    "src/services/stores/PostgresService.ts": "c4a5d0b7ff8d shared-state:0a19ba331f64",
+    "src/services/stores/RedisService.ts": "b608468ef919",
+    "src/services/stores/SQLServerService.ts": "1a1773072daa",
+    "src/services/stores/SQLTableService.ts": "5e9d913962ba",
+    "src/services/stores/SQLiteService.ts": "94aadc7e21b9 shared-state:dc833d9b9a1c",
+    "src/services/stores/StoreSetupService.ts": "116e8b380608",
+    "src/services/stores/SupabaseService.ts": "2bcb1cb21cc3 shared-state:b8f002fbcd34",
+    "src/services/stores/__tests__/PostgresService.test.ts": "cca8bc49a5c2 tests:48246f57c783",
+    "src/services/stores/__tests__/SQLiteService.test.ts": "c0051d314618 tests:25463d8ecc2d",
+    "src/services/stores/__tests__/SupabaseService.test.ts": "c22ebcf04be2 tests:36ea8459df10",
+    "src/services/vaults/VaultHomeService.ts": "d25af4a5e3ad",
+    "src/services/vaults/VaultService.ts": "ee84c44a717f shared-state:676c15d1a7c1",
+    "src/services/vaults/VaultSetupService.ts": "ab6c738553d7",
+    "src/services/vaults/__tests__/VaultService.test.ts": "c830e54466d5 tests:5a6a6ca37cd6",
+    "src/utils/environment/EnvironmentUtility.ts": "4175a9f9517f",
+    "src/utils/environment/__tests__/EnvironmentUtility.test.ts": "6d90abd37690 tests:b8b2684e9930",
+    "src/utils/runs/RunPlanUtility.ts": "6b4eb59cadb1",
+    "src/utils/runs/__tests__/RunPlanUtility.test.ts": "529ab73ccb15 tests:3085e973fbfc",
+    "src/utils/stores/PostgresRowUtility.ts": "f9495e59758b",
+    "src/utils/stores/TextRowUtility.ts": "b66956857f64",
+    "tsup.config.ts": "12c7070de1a2",
+    "vitest.config.ts": "27b5add9f833"
+  },
+  "states": {
+    "credential record": {
+      "writers": "src/services/vaults/VaultService.ts, src/services/mcp/MCPStartService.ts",
+      "guard": "a delete checks the expiry, a failed insert is tried again as an update, an update is read back, a reseal matches the IV it opened, src/services/vaults/VaultService.ts:87",
+      "verdict": "guarded"
+    },
+    "credentials an import may skip": {
+      "writers": "src/services/commands/VaultCommandService.ts",
+      "guard": "the vault refuses to replace a live record inside put, src/services/vaults/VaultService.ts:77",
+      "verdict": "guarded"
+    },
+    "credential a person agreed to delete": {
+      "writers": "src/services/commands/VaultCommandService.ts",
+      "guard": "the record is read again after the answer and kept when it changed, src/services/commands/VaultCommandService.ts:115",
+      "verdict": "guarded"
+    },
+    "settings file ~/.cryptofort/env": {
+      "writers": "src/services/vaults/VaultHomeService.ts",
+      "guard": "an exclusive link on create, src/services/vaults/VaultHomeService.ts:76; a second read after the wait on a move, :103",
+      "verdict": "guarded"
+    },
+    "master key in the keychain": {
+      "writers": "src/services/vaults/VaultHomeService.ts",
+      "guard": "each writes an entry of its own, src/services/vaults/VaultHomeService.ts:65",
+      "verdict": "one writer"
+    },
+    "client config files": {
+      "writers": "src/services/clients/ClientSetupService.ts",
+      "guard": "the read, the change and the swap run with nothing between them, and the client takes no lock to share, src/services/clients/ClientSetupService.ts:72",
+      "verdict": "harmless"
+    },
+    "last access time": {
+      "writers": "src/services/stores/KeyedStoreService.ts, src/services/stores/SQLiteService.ts, src/services/stores/PostgresService.ts, src/services/stores/SupabaseService.ts",
+      "guard": "one column, the later time wins, and a deleted record is not brought back, src/services/stores/KeyedStoreService.ts:25",
+      "verdict": "harmless"
+    },
+    "SQLite and Postgres schema": {
+      "writers": "src/services/stores/SQLiteService.ts, src/services/stores/PostgresService.ts, src/services/stores/SupabaseService.ts",
+      "guard": "create if not exists, src/constants/stores/SchemaConstants.ts:7",
+      "verdict": "guarded"
+    },
+    "build output dist": {
+      "writers": "tsup.config.ts",
+      "guard": "removed once before both start, tsup.config.ts:13",
+      "verdict": "guarded"
+    }
+  },
+  "kept": {},
+  "misses": [],
+  "seal": "b834c6ccf263"
+}

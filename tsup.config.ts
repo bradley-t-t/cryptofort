@@ -7,10 +7,9 @@ const { version } = createRequire(import.meta.url)('./package.json') as { versio
 
 const define = { __CRYPTOFORT_VERSION__: JSON.stringify(version) };
 
-// Library entries ship ESM, CJS and types; the bins run only as ESM. Both configs build at once,
-// so neither cleans (one could delete the other's output): dist is removed once, before both.
-// node:sqlite only exists under its full name, so the node: prefix is kept on every import.
+// node:sqlite only exists under its full name, so removeNodeProtocol stays false in both configs.
 export default defineConfig(async () => {
+  // Both configs build at once, so neither cleans: one could delete the other's output.
   await rm('dist', { recursive: true, force: true });
   return [
     {

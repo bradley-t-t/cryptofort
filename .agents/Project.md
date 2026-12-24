@@ -1,6 +1,7 @@
 # Project
 
-`cryptofort` is an encrypted credential vault for Node. It stores secrets in one of eleven databases, sealed with AES-256-GCM. It also ships an MCP server (`cryptofort-mcp`) and a CLI
+`cryptofort` is an encrypted credential vault for Node. It stores secrets in one of eleven
+databases, sealed with AES-256-GCM. It also ships an MCP server (`cryptofort-mcp`) and a CLI
 (`cryptofort`) that sets a vault up, stores credentials and hands them to a command without printing
 them.
 
@@ -10,8 +11,10 @@ them.
   `src/services/mcp/MCPServerService.ts` (the `cryptofort/mcp` entry). Anything not exported from
   those two is internal and can change.
 - `src/MCP.ts` starts the `cryptofort-mcp` bin and `src/CLI.ts` starts the `cryptofort` bin.
+- The help text of every command is in `src/constants/commands/UsageConstants.ts`.
 - `cryptofort setup` writes `~/.cryptofort/env` (settings) and `~/.cryptofort/vault.db`, and keeps the
-  master key in the keychain, or in `env` when there is none. That file is read only when no `CRYPTOFORT_*` variable is set, and is never overwritten.
+  master key in the keychain, or in `env` when there is none. That file is read only when no
+  `CRYPTOFORT_*` variable is set, and is never overwritten.
 - `tsup.config.ts` names every entry so the built files keep their paths: `dist/index.*`,
   `dist/mcp/server.*`, `dist/mcp/bin.js`, `dist/cli/bin.js`. package.json `bin` and `exports` point
   at them, and machines that run the MCP server start `dist/mcp/bin.js` directly. Keep those paths.
@@ -44,7 +47,6 @@ Use `npm install` only to change the lockfile.
 - Error messages start with `cryptofort:` (or `cryptofort run:` in the CLI) and name the variable,
   table or key at fault and what to do about it.
 - Never log a secret: not in an error, a debug line or a test fixture that looks real.
-- The MCP server writes diagnostics to stderr, because stdout is the protocol channel.
 - Database drivers are optional peer dependencies. Import them with `await import(...)` so nobody
   installs a client they do not use.
 - `npx cryptofort setup` must work with nothing else installed, so the MCP SDK is a dependency and
@@ -59,6 +61,10 @@ Use `npm install` only to change the lockfile.
 - `put` creates or updates by `(namespace, name)`. On update the secret is always resealed and only
   the optional fields passed are patched: a missing `tags` keeps the old tags, `tags: []` clears
   them, `expiresAt: null` removes an expiry.
+- `put` returns whether it stored the credential. `replace: false` leaves a live one alone, which is
+  how `import` skips.
+- `put` tries again when another writer changed the record between its read and its write, and reports
+  success only once a live record is there.
 - `get`, `put` and `remove` default to the `default` namespace; `search` and `list` span all of
   them unless one is passed.
 - `remove` returns whether a record was there, because a mistyped name otherwise looks exactly like
@@ -68,8 +74,8 @@ Use `npm install` only to change the lockfile.
 
 ## Releasing
 
-1. Bump `version` in package.json and both versions in `server.json` in a normal pull request. The scheme is `YEAR.WEEK.PATCH`; npm
-   refuses a version it already published.
+1. Bump `version` in package.json and both versions in `server.json` in a normal pull request. The
+   scheme is `YEAR.WEEK.PATCH`; npm refuses a version it already published.
 2. After it merges, publish a GitHub Release from `main`. `.github/workflows/publish.yml` builds,
    runs the tests, packs once and publishes to npm as `cryptofort` (trusted publishing) and to
    GitHub Packages as `@bradley-t-t/cryptofort`, then lists `server.json` in the MCP Registry, which
@@ -87,12 +93,16 @@ A merge to `main` deploys nothing.
 
 ## Contributing
 
-- Open an issue before starting a large change, so its direction is agreed first. A small fix goes straight to a pull request.
-- Keep secrets, master keys and connection strings out of issues, pull requests and logs, and use made-up values in tests.
+- Open an issue before starting a large change, so its direction is agreed first. A small fix goes
+  straight to a pull request.
+- Keep secrets, master keys and connection strings out of issues, pull requests and logs, and use
+  made-up values in tests.
 - Report a security problem as `Security.md` says, never in a public issue.
-- Fork, branch from `main`, keep the pull request to one change, and leave `version` in package.json alone.
+- Fork, branch from `main`, keep the pull request to one change, and leave `version` in package.json
+  alone.
 - `npm run format` and `npm run lint:fix` fix most of what the first two checks report.
 - Try the change on a throwaway vault, not one that holds real credentials.
-- Say in the pull request what changed, why, how it was tried, and what it changes about who can read, write or delete a secret.
+- Say in the pull request what changed, why, how it was tried, and what it changes about who can
+  read, write or delete a secret.
 - Leave AI tool credits out of commits, the title and the description: `check` refuses them.
 - Use only code whose license allows it in an MIT project, which rules out the GPL.

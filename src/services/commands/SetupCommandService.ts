@@ -31,7 +31,7 @@ export async function setupCommand(args: string[]): Promise<void> {
   console.log(created ? `Created a vault in ${folder}` : `Found your vault in ${folder}`);
   if (moved) console.log(`Moved its key out of ${envFile} and into this computer's keychain.`);
   if (hasKeyInFile()) {
-    if (!keyInFile) console.log('This computer has no keychain that can be used right now.');
+    if (!keyInFile) console.log("The key could not be put in this computer's keychain right now.");
     console.log(`The key is in ${envFile}. Back that file up: there is no recovery without it.`);
   } else if (created) {
     console.log("Its key is in this computer's keychain, and there is no recovery without it.");

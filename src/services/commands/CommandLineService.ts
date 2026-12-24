@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
-import { UsageError } from '../runs/RunService.js';
+import { UsageError } from '../../models/commands/UsageError.js';
 
 /** Parses one command's arguments. A mistake is reported with the command's name. */
 export function parseCommand<T extends ParseArgsConfig>(command: string, config: T) {
