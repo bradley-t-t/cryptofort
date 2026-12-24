@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Never post a secret, a master key or a connection string.** Everything here is public. If a credential has leaked, replace it at its provider. If a master key has leaked, reseal every record under a new key, as [agents/Security.md](https://github.com/bradley-t-t/cryptofort/blob/main/agents/Security.md) says, and replace every credential the old key protected.
+        **Never post a secret, a master key or a connection string.** Everything here is public. If a credential has leaked, replace it at its provider. If a master key has leaked, reseal every record under a new key, as [.agents/Security.md](https://github.com/bradley-t-t/cryptofort/blob/main/.agents/Security.md) says, and replace every credential the old key protected.
   - type: textarea
     id: what
     attributes:

@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security problem
-    url: https://github.com/bradley-t-t/cryptofort/blob/main/agents/Security.md#reporting-a-problem
+    url: https://github.com/bradley-t-t/cryptofort/blob/main/.agents/Security.md#reporting-a-problem
     about: Read how to report it before posting anything. Never put the details in a public issue.
