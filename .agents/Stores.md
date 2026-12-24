@@ -1,10 +1,14 @@
 # Stores
 
-The vault runs on SQLite, Postgres or Supabase. Only the store changes; sealing, expiry and the MCP
-tools are the same on all three.
+The vault runs on PostgreSQL, SQLite, MySQL, MariaDB, SQL Server, Oracle, MongoDB, Redis,
+Elasticsearch, DynamoDB or Supabase. Only the store changes; sealing, expiry and the MCP tools are
+the same on all of them.
 
 ## Rules for every store
 
+- Extend `KeyedStore` (`src/services/stores/KeyedStoreService.ts`) for a new store, or `SQLTable`
+  when it speaks SQL. They hold search, keys and the row format, so a store only moves rows. SQLite,
+  Postgres and Supabase are older and implement `CredentialStore` themselves.
 - Implement `CredentialStore` (`src/models/stores/CredentialStore.ts`). Treat the sealed secret as
   opaque: a store never encrypts, decrypts or looks inside a ciphertext.
 - `init()` runs on every start, so it must be idempotent: create the schema when it is missing and
@@ -21,8 +25,22 @@ tools are the same on all three.
   a driver the caller does not use.
 - Export a new store from `src/index.ts`, and add a test that drives a fake or an in-memory
   database.
-- Wire new configuration through `adapterFromEnv()` in `src/services/vaults/VaultSetupService.ts`
+- Wire new configuration through `STORES` in `src/services/stores/StoreSetupService.ts`
   with `readEnv` / `requireEnv`, and add the variable to the table below.
+
+## Stores built on KeyedStore
+
+- Each credential is one row or document under `record_key`, a SHA-256 of namespace and name. Never
+  look one up by name: databases disagree on case and trailing spaces, and MySQL, SQL Server and
+  Elasticsearch limit how long a key may be.
+- Search reads all metadata and filters in the process. That suits a vault of thousands, not
+  millions.
+- Describe a driver's client with an interface in the store's file, never an imported type, or every
+  TypeScript user needs that driver installed.
+- Redis can drop keys when memory is full. Tell nobody to use a server with an eviction policy other
+  than `noeviction`, or one with no persistence.
+- DynamoDB refuses a credential over 400 KB.
+- A `CRYPTOFORT_MONGODB_URL` with no database name uses `cryptofort`, not the driver's `test`.
 
 ## Known differences
 
@@ -40,16 +58,28 @@ tools are the same on all three.
 The MCP server and the CLI read only these, or `~/.cryptofort/env` when none is set. The library takes constructor arguments
 instead.
 
-| Variable                     | Needed for | Default         | Purpose                                                    |
-| :--------------------------- | :--------- | :-------------- | :--------------------------------------------------------- |
-| `CRYPTOFORT_MASTER_KEY`      | always     |                 | Base64 key that decodes to exactly 32 bytes.               |
-| `CRYPTOFORT_ADAPTER`         |            | `supabase`      | `supabase`, `postgres` or `sqlite`, any case.              |
-| `CRYPTOFORT_KEY_ID`          |            | `default`       | Id stamped on newly sealed records, for rotation.          |
-| `SUPABASE_URL`               | Supabase   |                 | Project URL.                                               |
-| `SUPABASE_SERVICE_ROLE_KEY`  | Supabase   |                 | Service-role key; the anon key cannot write the table.     |
-| `CRYPTOFORT_SUPABASE_DB_URL` |            |                 | Direct Postgres URL, used only to create the schema.       |
-| `CRYPTOFORT_POSTGRES_URL`    | Postgres   |                 | Connection string for the `postgres` driver.               |
-| `CRYPTOFORT_SQLITE_PATH`     |            | `cryptofort.db` | SQLite file. Relative paths resolve from the start folder. |
+| Variable                           | Needed for    | Default         | Purpose                                                    |
+| :--------------------------------- | :------------ | :-------------- | :--------------------------------------------------------- |
+| `CRYPTOFORT_MASTER_KEY`            | always        |                 | Base64 key that decodes to exactly 32 bytes.               |
+| `CRYPTOFORT_ADAPTER`               |               | `supabase`      | The store, any case. `cryptofort --help` lists them.       |
+| `CRYPTOFORT_KEY_ID`                |               | `default`       | Id stamped on newly sealed records, for rotation.          |
+| `SUPABASE_URL`                     | Supabase      |                 | Project URL.                                               |
+| `SUPABASE_SERVICE_ROLE_KEY`        | Supabase      |                 | Service-role key; the anon key cannot write the table.     |
+| `CRYPTOFORT_SUPABASE_DB_URL`       |               |                 | Direct Postgres URL, used only to create the schema.       |
+| `CRYPTOFORT_POSTGRES_URL`          | Postgres      |                 | Connection string for the `postgres` driver.               |
+| `CRYPTOFORT_MYSQL_URL`             | MySQL         |                 | Connection URL.                                            |
+| `CRYPTOFORT_MARIADB_URL`           | MariaDB       |                 | Connection URL, `mysql://` or `mariadb://`.                |
+| `CRYPTOFORT_SQLSERVER_URL`         | SQL Server    |                 | Connection string, `Server=host,1433;Database=...`.        |
+| `CRYPTOFORT_ORACLE_USER`           | Oracle        |                 | User name.                                                 |
+| `CRYPTOFORT_ORACLE_PASSWORD`       | Oracle        |                 | Password.                                                  |
+| `CRYPTOFORT_ORACLE_CONNECT_STRING` | Oracle        |                 | `host:1521/service` or a TNS description.                  |
+| `CRYPTOFORT_MONGODB_URL`           | MongoDB       |                 | Connection URL.                                            |
+| `CRYPTOFORT_REDIS_URL`             | Redis         |                 | Connection URL, `redis://` or `rediss://`.                 |
+| `CRYPTOFORT_ELASTICSEARCH_URL`     | Elasticsearch |                 | Node URL.                                                  |
+| `CRYPTOFORT_ELASTICSEARCH_API_KEY` |               |                 | API key, when the URL holds no login.                      |
+| `CRYPTOFORT_SQLITE_PATH`           |               | `cryptofort.db` | SQLite file. Relative paths resolve from the start folder. |
+
+DynamoDB takes the usual `AWS_` variables or profile and has none of its own.
 
 The store is built before the key is read, so a bad store setting is reported first. An unknown
 `CRYPTOFORT_ADAPTER` fails at start with `cryptofort: unknown CRYPTOFORT_ADAPTER '<value>'`.

@@ -25,7 +25,25 @@ const USAGE = `usage: cryptofort <command>
       [--allow-secret-read] [--allow-write] [--allow-delete]
   --version
 
-cryptofort run --help explains run in full.`;
+cryptofort run --help explains run in full.
+
+Setup keeps the vault in SQLite. To use another database, install its package and
+set these in the environment or in ~/.cryptofort/env, with CRYPTOFORT_MASTER_KEY:
+
+  CRYPTOFORT_ADAPTER  package                   settings
+  postgres            postgres                  CRYPTOFORT_POSTGRES_URL
+  mysql               mysql2                    CRYPTOFORT_MYSQL_URL
+  mariadb             mysql2                    CRYPTOFORT_MARIADB_URL
+  sqlserver           mssql                     CRYPTOFORT_SQLSERVER_URL
+  oracle              oracledb                  CRYPTOFORT_ORACLE_USER, _PASSWORD
+                                                and _CONNECT_STRING
+  mongodb             mongodb                   CRYPTOFORT_MONGODB_URL
+  redis               redis                     CRYPTOFORT_REDIS_URL
+  elasticsearch       @elastic/elasticsearch    CRYPTOFORT_ELASTICSEARCH_URL
+                                                and _API_KEY if it needs one
+  dynamodb            @aws-sdk/client-dynamodb  the usual AWS_ variables
+  supabase            @supabase/supabase-js     SUPABASE_URL and
+                                                SUPABASE_SERVICE_ROLE_KEY`;
 
 /** Starts the MCP server. A client that was only told to start it has no setup step, so the first
  * start makes the vault. Any vault or Supabase setting means one was meant, and it must open. */
