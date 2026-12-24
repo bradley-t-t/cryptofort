@@ -1,10 +1,21 @@
-import { existsSync, linkSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { parseEnv } from 'node:util';
 import { generateKey } from '../crypto/CryptoService.js';
+import { forgetInKeychain, keepInKeychain } from '../keychain/KeychainService.js';
 import { loadEnvFile } from '../runs/RunService.js';
 
-/** Where `cryptofort setup` keeps a vault: its settings file, master key included, and database. */
+/** Where `cryptofort setup` keeps a vault: its settings file and its database. */
 export function vaultHome(): { folder: string; envFile: string; database: string } {
   const folder = join(homedir(), '.cryptofort');
   return { folder, envFile: join(folder, 'env'), database: join(folder, 'vault.db') };
@@ -29,35 +40,74 @@ function quoted(path: string): string {
   return `${quote}${path}${quote}`;
 }
 
+/** The settings line that says where the master key is. */
+function keyLine(key: string, entry: string | null): string {
+  return entry ? `CRYPTOFORT_KEYCHAIN=${entry}` : `CRYPTOFORT_MASTER_KEY=${key}`;
+}
+
 /** Creates the settings file with a new master key and returns true, or returns false and changes
- * nothing when it is already there: replacing the key would lose every stored secret. */
-export function createVaultHome(): boolean {
+ * nothing when it is already there: replacing the key would lose every stored secret. The key goes
+ * in the computer's keychain, or in the file when there is none or `keyInFile` is set. */
+export function createVaultHome(keyInFile = false): boolean {
   const { folder, envFile, database } = vaultHome();
   if (existsSync(envFile)) return false;
   // The settings file is always written before the database, so the second look rules out another
   // process that is creating the same vault right now.
   if (existsSync(database) && !existsSync(envFile)) {
     throw new Error(
-      `cryptofort: ${database} exists but ${envFile}, which holds its key, does not. Put that ` +
+      `cryptofort: ${database} exists but ${envFile}, which leads to its key, does not. Put that ` +
         `file back to open the vault, or move the database away to start a new one`,
     );
   }
   mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const key = generateKey();
+  // Each process gets an entry of its own, so one that loses the race below never replaces the key
+  // of the one that won.
+  const entry = keyInFile ? null : keepInKeychain(key);
   const draft = `${envFile}.${process.pid}`;
-  writeFileSync(
-    draft,
-    `CRYPTOFORT_ADAPTER=sqlite\nCRYPTOFORT_SQLITE_PATH=${quoted(database)}\nCRYPTOFORT_MASTER_KEY=${generateKey()}\n`,
-    { mode: 0o600, flag: 'wx' },
-  );
-  // A link appears whole or not at all and never replaces a file, so two processes starting at once
-  // agree on one key and neither reads half of it.
+  let created = false;
   try {
+    writeFileSync(
+      draft,
+      `CRYPTOFORT_ADAPTER=sqlite\nCRYPTOFORT_SQLITE_PATH=${quoted(database)}\n${keyLine(key, entry)}\n`,
+      { mode: 0o600, flag: 'wx' },
+    );
+    // A link appears whole or not at all and never replaces a file, so two processes starting at
+    // once agree on one key and neither reads half of it.
     linkSync(draft, envFile);
-    return true;
+    created = true;
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'EEXIST') return false;
-    throw err;
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
   } finally {
     rmSync(draft, { force: true });
+    if (!created && entry) forgetInKeychain(entry);
   }
+  return created;
+}
+
+/** Whether the settings file still holds the master key itself. */
+export function hasKeyInFile(): boolean {
+  return Boolean(parseEnv(readFileSync(vaultHome().envFile, 'utf8')).CRYPTOFORT_MASTER_KEY);
+}
+
+/** Moves the master key from the settings file into the keychain. Returns whether it did. */
+export function moveKeyToKeychain(): boolean {
+  const file = realpathSync(vaultHome().envFile);
+  const settings = readFileSync(file, 'utf8');
+  const key = parseEnv(settings).CRYPTOFORT_MASTER_KEY;
+  const line = /^[ \t]*(?:export[ \t]+)?CRYPTOFORT_MASTER_KEY[ \t]*=.*$/gm;
+  if (!key || settings.match(line)?.length !== 1) return false;
+  const entry = keepInKeychain(key);
+  if (!entry) return false;
+  const draft = `${file}.${process.pid}`;
+  writeFileSync(
+    draft,
+    settings.replace(line, () => keyLine(key, entry)),
+    {
+      mode: 0o600,
+      flag: 'wx',
+    },
+  );
+  renameSync(draft, file);
+  return true;
 }

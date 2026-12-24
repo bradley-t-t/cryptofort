@@ -12,7 +12,8 @@
 ## How a secret is sealed
 
 - AES-256-GCM through Web Crypto (`src/services/crypto/CryptoService.ts`).
-- The key is 32 bytes, base64, read from `CRYPTOFORT_MASTER_KEY`. It is never written to the
+- The key is 32 bytes, base64, read from `CRYPTOFORT_MASTER_KEY`, or from the keychain entry named by
+  `CRYPTOFORT_KEYCHAIN` when that is unset. It is never written to the
   database. Any other length is refused at construction.
 - Every seal uses a fresh random 12-byte IV, stored beside the ciphertext, so the same secret
   written twice gives different ciphertext.
@@ -25,6 +26,18 @@
   reseals them with the binding and writes them back, even on a read-only MCP server. A write that
   lands during that first-read reseal can be overwritten by it.
 - `new Vault({ ..., allowUnboundLegacy: false })` refuses unbound records outright.
+
+## Where setup keeps the key
+
+- `KeychainService.ts` uses what each system ships: `security` on macOS, `secret-tool` on Linux, and
+  encryption tied to the signed-in account on Windows. No package is added for it: a dependency
+  there would see the master key.
+- Pass the key through a pipe, never as an argument, because other programs can read a command line.
+- Read the key back before relying on it. One that was not really stored is a lost vault.
+- With no usable keychain, as on a server or over SSH, setup says so and keeps the key in
+  `~/.cryptofort/env`. Running setup again moves it once a keychain is there.
+- A server with no read or write permission never asks the keychain for the key.
+- `cryptofort key` prints the key only to a terminal, so an agent's captured output never holds it.
 
 ## Key ids and rotation
 
@@ -86,8 +99,9 @@ values with `cryptofort add`, which reads them from a hidden prompt or a pipe.
 
 - No users, roles or per-caller permissions. Anyone with the key and a connection reads everything.
   Namespaces organize credentials; they are not a permission boundary.
-- No wall between an agent and the key file: one that can run commands as the user can read
-  `~/.cryptofort/env`. The default tools keep values out of its way, not out of its reach.
+- No wall between the vault and an agent that runs commands as the user. The keychain keeps the key
+  out of files, backups and transcripts, but it answers that user's programs, and `cryptofort run`
+  opens the vault for anyone who can run it. Never claim more than that.
 - No memory protection: a decrypted secret is an ordinary string a heap dump can read.
 - No audit trail: `lastAccessedAt` records that a secret was read, not by whom.
 - No secure deletion: `remove` issues a `delete`; backups and unvacuumed pages are the database's

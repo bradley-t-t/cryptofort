@@ -152,10 +152,10 @@ export function buildTools(vault: Vault, access: ToolAccess = {}): Record<string
 // Without this an agent finds the credential it needs and then asks for the value.
 const INSTRUCTIONS =
   'CryptoFort holds the credentials for this machine. Search or list to find the name of the one a ' +
-  'job needs, then use it without seeing it: `npx cryptofort run <name> -- <command>` runs the ' +
+  'job needs, then use it without seeing it: `npx -y cryptofort@latest run <name> -- <command>` runs the ' +
   'command with the value in its environment, named in upper case with underscores (stripe-key ' +
   'becomes STRIPE_KEY). Never print the value. To store a new one, ask the user to run ' +
-  '`npx cryptofort add <name>` in their own terminal instead of pasting it into the chat.';
+  '`npx cryptofort@latest add <name>` in their own terminal instead of pasting it into the chat.';
 
 export function buildServer(vault: Vault, access: ToolAccess = {}): McpServer {
   const server = new McpServer(
