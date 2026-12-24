@@ -1,6 +1,10 @@
 import { closeSync, existsSync, openSync, statSync } from 'node:fs';
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
-import type { CredentialMeta, SealedRecord } from '../../models/credentials/SealedRecord.js';
+import type {
+  CredentialMeta,
+  SealedRecord,
+  SealedSecret,
+} from '../../models/credentials/SealedRecord.js';
 import type { ListOptions, SearchOptions } from '../../models/credentials/CredentialInput.js';
 import { SQLITE_TABLE_DDL, TABLE } from '../../constants/stores/SchemaConstants.js';
 
@@ -181,6 +185,28 @@ export class SqliteAdapter implements CredentialStore {
     this.conn()
       .prepare(`update ${TABLE} set ${sets.join(', ')} where namespace = ? and name = ?`)
       .run(...vals);
+  }
+
+  async reseal(
+    namespace: string,
+    name: string,
+    openedIv: string,
+    sealed: SealedSecret,
+  ): Promise<void> {
+    this.conn()
+      .prepare(
+        `update ${TABLE} set secret_ciphertext = ?, secret_iv = ?, secret_tag = ?, key_id = ?
+         where namespace = ? and name = ? and secret_iv = ?`,
+      )
+      .run(
+        sealed.secretCiphertext,
+        sealed.secretIv,
+        sealed.secretTag,
+        sealed.keyId,
+        namespace,
+        name,
+        openedIv,
+      );
   }
 
   async findByName(namespace: string, name: string): Promise<SealedRecord | null> {

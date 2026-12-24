@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { DEFAULT_NAMESPACE } from '../../constants/credentials/CredentialConstants.js';
+import type { CredentialMeta } from '../../models/credentials/SealedRecord.js';
+import type { Vault } from '../vaults/VaultService.js';
 import { metadataVaultFromEnv, vaultFromEnv } from '../vaults/VaultSetupService.js';
 import { confirmed, onlyArgument, parseCommand, readSecret } from './CommandLineService.js';
 
@@ -46,18 +48,15 @@ export async function importCommand(args: string[]): Promise<void> {
   }
   const namespace = values.namespace ?? DEFAULT_NAMESPACE;
   const vault = await vaultFromEnv();
-  const taken = new Set((await vault.list({ namespace })).map((meta) => meta.name));
   const stored: string[] = [];
   const skipped: string[] = [];
   for (const [name, secret] of Object.entries(parseEnv(content))) {
     if (secret === undefined || secret === '') skipped.push(`${name} (empty)`);
     // A vault's own key inside that vault helps nobody open it.
     else if (name.startsWith('CRYPTOFORT_')) skipped.push(`${name} (vault setting)`);
-    else if (taken.has(name) && !values.replace) skipped.push(`${name} (already stored)`);
-    else {
-      await vault.put({ name, secret, namespace });
+    else if (await vault.put({ name, secret, namespace }, { replace: values.replace ?? false }))
       stored.push(name);
-    }
+    else skipped.push(`${name} (already stored)`);
   }
   console.log(`Stored ${stored.length} from ${file}${stored.map((n) => `\n  ${n}`).join('')}`);
   if (skipped.length > 0) {
@@ -77,6 +76,21 @@ export async function listCommand(args: string[]): Promise<void> {
   }
 }
 
+async function findListed(
+  vault: Vault,
+  namespace: string,
+  name: string,
+): Promise<CredentialMeta | undefined> {
+  return (await vault.list({ namespace })).find((meta) => meta.name === name);
+}
+
+// Compares instants, because the Postgres driver returns Date objects where other stores give text.
+function sameVersion(before: CredentialMeta, now: CredentialMeta | undefined): boolean {
+  return (
+    now !== undefined && new Date(now.updatedAt).getTime() === new Date(before.updatedAt).getTime()
+  );
+}
+
 /** `cryptofort remove`: deletes one credential for good, once a person or `--yes` confirms it. */
 export async function removeCommand(args: string[]): Promise<void> {
   const { values, positionals } = parseCommand('remove', {
@@ -87,9 +101,9 @@ export async function removeCommand(args: string[]): Promise<void> {
   const name = onlyArgument(positionals, 'cryptofort remove: name the one credential to delete');
   const namespace = values.namespace ?? DEFAULT_NAMESPACE;
   const vault = await metadataVaultFromEnv();
-  if (!(await vault.list({ namespace })).some((meta) => meta.name === name)) {
-    throw new Error(`cryptofort remove: there is no ${name} in namespace ${namespace}`);
-  }
+  const missing = `cryptofort remove: there is no ${name} in namespace ${namespace}`;
+  const listed = await findListed(vault, namespace, name);
+  if (!listed) throw new Error(missing);
   if (!values.yes) {
     const kept = `cryptofort remove: ${name} was kept`;
     if (!process.stdin.isTTY)
@@ -97,7 +111,14 @@ export async function removeCommand(args: string[]): Promise<void> {
     if (!(await confirmed(`Delete ${namespace}/${name}? There is no undo.`, kept))) {
       throw new Error(kept);
     }
+    // The prompt waits as long as the person takes, so another process can store a new value.
+    if (!sameVersion(listed, await findListed(vault, namespace, name))) {
+      throw new Error(
+        `cryptofort remove: ${name} changed while you were being asked, so it was kept. ` +
+          `Run it again to delete it`,
+      );
+    }
   }
-  await vault.remove(name, { namespace });
+  if (!(await vault.remove(name, { namespace }))) throw new Error(missing);
   console.log(`Deleted ${name}`);
 }

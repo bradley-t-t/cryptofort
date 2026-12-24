@@ -1,5 +1,5 @@
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
-import { readEnv, requireEnv } from '../../utils/environment/EnvironmentUtility.js';
+import { readEnv, requireEnv } from '../environment/EnvironmentService.js';
 import { DynamoDBAdapter } from './DynamoDBService.js';
 import { ElasticsearchAdapter } from './ElasticsearchService.js';
 import { MongoDBAdapter } from './MongoDBService.js';

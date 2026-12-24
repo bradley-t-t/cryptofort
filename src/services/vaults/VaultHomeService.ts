@@ -12,8 +12,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { generateKey } from '../crypto/CryptoService.js';
+import { loadEnvFile } from '../environment/EnvironmentFileService.js';
 import { forgetInKeychain, keepInKeychain } from '../keychain/KeychainService.js';
-import { loadEnvFile } from '../runs/RunService.js';
 
 /** Where `cryptofort setup` keeps a vault: its settings file and its database. */
 export function vaultHome(): { folder: string; envFile: string; database: string } {
@@ -45,9 +45,8 @@ function keyLine(key: string, entry: string | null): string {
   return entry ? `CRYPTOFORT_KEYCHAIN=${entry}` : `CRYPTOFORT_MASTER_KEY=${key}`;
 }
 
-/** Creates the settings file with a new master key and returns true, or returns false and changes
- * nothing when it is already there: replacing the key would lose every stored secret. The key goes
- * in the computer's keychain, or in the file when there is none or `keyInFile` is set. */
+/** Returns true once the settings file is made, with the key in the keychain if it can be, or false
+ * when the file already exists: nothing is replaced, as a new key would lose every stored secret. */
 export function createVaultHome(keyInFile = false): boolean {
   const { folder, envFile, database } = vaultHome();
   if (existsSync(envFile)) return false;
@@ -99,6 +98,12 @@ export function moveKeyToKeychain(): boolean {
   if (!key || settings.match(line)?.length !== 1) return false;
   const entry = keepInKeychain(key);
   if (!entry) return false;
+  // The keychain can wait a minute for an unlock. A settings file edited meanwhile is left alone,
+  // because writing back the text read before the wait would undo the edit.
+  if (readFileSync(file, 'utf8') !== settings) {
+    forgetInKeychain(entry);
+    return false;
+  }
   const draft = `${file}.${process.pid}`;
   writeFileSync(
     draft,

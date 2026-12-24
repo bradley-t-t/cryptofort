@@ -1,7 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CredentialStore } from '../../models/stores/CredentialStore.js';
 import type { Sql } from './PostgresService.js';
-import type { CredentialMeta, SealedRecord } from '../../models/credentials/SealedRecord.js';
+import type {
+  CredentialMeta,
+  SealedRecord,
+  SealedSecret,
+} from '../../models/credentials/SealedRecord.js';
 import type { ListOptions, SearchOptions } from '../../models/credentials/CredentialInput.js';
 import {
   POSTGRES_INDEX_DDL,
@@ -83,6 +87,21 @@ export class SupabaseAdapter implements CredentialStore {
       .eq('namespace', namespace)
       .eq('name', name);
     check('update', error);
+  }
+
+  async reseal(
+    namespace: string,
+    name: string,
+    openedIv: string,
+    sealed: SealedSecret,
+  ): Promise<void> {
+    const { error } = await this.client
+      .from(TABLE)
+      .update(toPatch(sealed))
+      .eq('namespace', namespace)
+      .eq('name', name)
+      .eq('secret_iv', openedIv);
+    check('reseal', error);
   }
 
   async findByName(namespace: string, name: string): Promise<SealedRecord | null> {

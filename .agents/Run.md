@@ -2,7 +2,11 @@
 
 `cryptofort run` decrypts named credentials into a command's environment, runs the command, and
 exits with its exit code. It prints nothing, so the value stays off the command line, out of shell
-history and out of an agent's transcript. The code is `src/services/runs/RunService.ts`.
+history and out of an agent's transcript.
+
+- `src/utils/runs/RunPlanUtility.ts` parses the command line.
+- `src/services/environment/EnvironmentFileService.ts` reads the env file.
+- `src/services/runs/RunService.ts` resolves the credentials and runs the command.
 
 ```
 cryptofort run [--namespace <ns>] [--env-file <path>] <credential>[=<ENV_VAR>]... -- <command> [args...]
@@ -16,12 +20,13 @@ cryptofort run [--namespace <ns>] [--env-file <path>] <credential>[=<ENV_VAR>]..
 - `--namespace` (or `-n`) applies to every credential and defaults to `default`.
 - `--` is required. Everything after it runs as given, with no shell in between.
 - It reads the same variables as `cryptofort-mcp`, from its own environment or from `--env-file`
-  (a `NAME=value` file, `~/` allowed). With neither, it opens the vault `cryptofort setup` made. An env file that anyone but its owner can read is refused,
-  because a key others could read has to be treated as read.
+  (a `NAME=value` file, `~/` allowed). With neither, it opens the vault `cryptofort setup` made.
+- An env file that anyone but its owner can read is refused, because a key others could read has to
+  be treated as read.
 - The command gets this process's environment minus every `CRYPTOFORT_*` variable and
   `SUPABASE_SERVICE_ROLE_KEY`, and nothing from the env file. Named credentials are applied last,
-  so one mapped onto a removed name on purpose is still set. `PG*` and
-  `AWS_*` variables pass through.
+  so one mapped onto a removed name on purpose is still set. `PG*` and `AWS_*` variables pass
+  through.
 - Every credential is resolved before the command starts. If any is missing or expired, it names
   each one and runs nothing: a command missing a value fails later and further from the cause.
 - Exit codes: the command's own; 128 + n when signal n stopped it; 1 for a missing credential or a

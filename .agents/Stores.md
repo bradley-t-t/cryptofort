@@ -7,26 +7,29 @@ the same on all of them.
 ## Rules for every store
 
 - Extend `KeyedStore` (`src/services/stores/KeyedStoreService.ts`) for a new store, or `SQLTable`
-  when it speaks SQL. They hold search, keys and the row format, so a store only moves rows. SQLite,
-  Postgres and Supabase are older and implement `CredentialStore` themselves.
-- Implement `CredentialStore` (`src/models/stores/CredentialStore.ts`). Treat the sealed secret as
-  opaque: a store never encrypts, decrypts or looks inside a ciphertext.
+  (`src/services/stores/SQLTableService.ts`) when it speaks SQL. They hold search, keys and the row
+  format, so a store only moves rows. SQLite, Postgres and Supabase implement `CredentialStore`
+  (`src/models/stores/CredentialStore.ts`) themselves.
+- Treat the sealed secret as opaque: a store never encrypts, decrypts or looks inside a ciphertext.
+- Make every write hold up against another process, because several can share a vault. `insert` fails
+  when the name is taken, `update` never brings a deleted record back, and `removeExpired` checks the
+  expiry in the delete itself.
+- Keep `reseal` on SQLite, Postgres and Supabase, matching the IV that was opened. Leave it out of
+  stores on `KeyedStore`: no record without name binding was ever written to them.
 - `init()` runs on every start, so it must be idempotent: create the schema when it is missing and
   do nothing when it exists.
 - Build the schema from `src/constants/stores/SchemaConstants.ts`, so every store keeps the same
   columns. The table is `cryptofort_credentials`; `(namespace, name)` is unique.
 - `searchMeta` and `listMeta` return metadata only. Never select the ciphertext columns into them.
-- Nothing alters an existing table on start. npm 0.1.0 and 0.2.0 created the table without
-  `expires_at`; on such a table every write fails, so add the column by hand
-  (`alter table cryptofort_credentials add column expires_at timestamptz`, `text` on SQLite).
-- Store timestamps as ISO 8601 UTC. `removeExpired` compares strings, and on SQLite that compare is
-  textual, so any other format breaks expiry.
-- Load the driver with `await import(...)` inside the store, so importing the package never needs
-  a driver the caller does not use.
+- Nothing alters an existing table on start, so a column added to the schema breaks every vault made
+  before it.
+- Store timestamps as canonical ISO 8601 UTC. SQLite compares them as text, so a value in another
+  offset or format sorts wrongly and its expiry never fires.
 - Export a new store from `src/index.ts`, and add a test that drives a fake or an in-memory
   database.
 - Wire new configuration through `STORES` in `src/services/stores/StoreSetupService.ts`
-  with `readEnv` / `requireEnv`, and add the variable to the table below.
+  with `readEnv` / `requireEnv` from `src/services/environment/EnvironmentService.ts`, and add
+  the variable to the table below.
 
 ## Stores built on KeyedStore
 
@@ -37,7 +40,7 @@ the same on all of them.
   millions.
 - Describe a driver's client with an interface in the store's file, never an imported type, or every
   TypeScript user needs that driver installed.
-- Redis can drop keys when memory is full. Tell nobody to use a server with an eviction policy other
+- Redis can drop keys when memory is full. Never recommend a server with an eviction policy other
   than `noeviction`, or one with no persistence.
 - DynamoDB refuses a credential over 400 KB.
 - A MySQL server on another machine needs TLS for its default login: end the URL with `?ssl={}`.
@@ -52,12 +55,13 @@ the same on all of them.
 - SQLite keeps `tags` and `metadata` as JSON text and timestamps as text.
 - SQLite uses better-sqlite3 when it is installed and `node:sqlite` when it is not. Both must pass
   the same statements, so use only what the two share.
-- SQLite allows one writer at a time: fine for one process, not for several agents sharing a vault.
+- Several processes can share a SQLite file. One writes at a time, and a writer waits up to five
+  seconds for another.
 
 ## Environment variables
 
-The MCP server and the CLI read only these, or `~/.cryptofort/env` when none is set. The library takes constructor arguments
-instead.
+The MCP server and the CLI read only these, or `~/.cryptofort/env` when none is set. The library
+takes constructor arguments instead.
 
 | Variable                           | Needed for    | Default         | Purpose                                                    |
 | :--------------------------------- | :------------ | :-------------- | :--------------------------------------------------------- |
@@ -111,9 +115,17 @@ silently creates an empty vault somewhere else; use an absolute path.
 
 ## How environment values are checked
 
-`src/utils/environment/EnvironmentUtility.ts` checks every value as it enters the process, because
-several values go straight into HTTP headers. A character above U+00FF there makes `fetch` throw
-deep inside the HTTP client with an error that names nothing useful.
+Every value is checked as it enters the process, because several go straight into HTTP headers. A
+character above U+00FF there makes `fetch` throw deep inside the HTTP client with an error that
+names nothing useful.
+
+- `src/services/environment/EnvironmentService.ts` reads a variable (`readEnv`, `requireEnv`) and
+  runs the checks.
+- `src/utils/environment/EnvironmentUtility.ts` holds the checks: `sanitizeEnvValue` cleans a value
+  and `assertHeaderSafe` refuses one.
+- `src/models/environment/EnvValueError.ts` is the error a refused value throws.
+
+What the checks do:
 
 - Removed without a word: surrounding whitespace, one matched pair of surrounding quotes, the
   byte-order mark and zero-width characters. A value left empty counts as unset.

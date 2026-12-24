@@ -1,12 +1,12 @@
 # MCP server
 
-`cryptofort-mcp` serves the vault to an agent over stdio. It needs `@modelcontextprotocol/sdk`
-installed beside the package. By default it serves metadata only.
+`cryptofort-mcp` serves the vault to an agent over stdio. By default it serves metadata only.
 
 ## Tools and permissions
 
-Tools live in `buildTools()` in `src/services/mcp/MCPServerService.ts`. `src/services/mcp/MCPStartService.ts` reads the flags
-from the command line, so a stray environment variable can never widen access.
+Tools live in `buildTools()` in `src/services/mcp/MCPServerService.ts`.
+`src/services/mcp/MCPStartService.ts` reads the flags from the command line, so a stray environment
+variable can never widen access.
 
 | Flag                  | Registers                                    |
 | :-------------------- | :------------------------------------------- |
@@ -15,8 +15,9 @@ from the command line, so a stray environment variable can never widen access.
 | `--allow-write`       | `credential_put`, `credential_purge_expired` |
 | `--allow-delete`      | `credential_delete`                          |
 
-- Access is enforced by omission: without its permission a tool is never registered. Never add a
-  tool that always registers and checks a flag in its handler.
+- Access is enforced by omission: without its permission a tool is never registered, so there is
+  nothing for a model to argue past. Never add a tool that always registers and checks a flag in its
+  handler.
 - A tool that returns a secret goes behind `allowSecretRead`; one that writes, behind `allowWrite`;
   one that destroys something for good, behind `allowDelete`. A new tool that is on by default
   widens every existing deployment, so say so in the pull request.
@@ -34,15 +35,15 @@ from the command line, so a stray environment variable can never widen access.
 - On start the server prints every permission to stderr, on or off:
   `cryptofort-mcp ready (secret read disabled, write enabled, delete disabled)`. An operator reads
   that line to catch a server with more access than intended.
-- It sweeps expired credentials at start and every hour, whatever the flags, and reports a sweep
-  that deleted anything on stderr. The timer is unref'd so it does not hold the process open after
-  stdio closes.
+- It sweeps expired credentials at start and every hour, whether or not `--allow-write` is on,
+  because the sweep carries out a decision the owner already made. It reports a sweep that deleted
+  anything on stderr. The timer is unref'd so it does not hold the process open after stdio
+  closes.
 - stdout is the protocol channel. Anything printed there corrupts the stream; diagnostics go to
   stderr.
 - A refused environment value is printed as one line without a stack trace; unexpected failures
   keep theirs.
 - The server holds the master key for its whole life: whoever can start it has the vault.
-
 - `cryptofort mcp` and the `cryptofort-mcp` bin start the same server. Only `cryptofort mcp` makes a
   vault when nothing is configured, because a client installed from the MCP Registry has no setup
   step. `cryptofort-mcp` refuses to start instead, so a launcher that lost its settings is noticed
