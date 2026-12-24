@@ -27,7 +27,9 @@ export abstract class KeyedStore implements CredentialStore {
   protected abstract readRow(key: string): Promise<TextRow | null>;
   /** Every row without its sealed columns. */
   protected abstract readMetaRows(): Promise<TextRow[]>;
-  protected abstract deleteRow(key: string): Promise<void>;
+  /** With `iv`, must delete only while the row still holds it, checked in the delete itself, and
+   * return whether it did. Without `iv` the result means nothing. */
+  protected abstract deleteRow(key: string, iv?: string): Promise<boolean>;
   /** Must check the expiry in the delete itself, so a credential renewed meanwhile is kept. */
   abstract removeExpired(now: string): Promise<number>;
 
@@ -66,6 +68,10 @@ export abstract class KeyedStore implements CredentialStore {
 
   async remove(namespace: string, name: string): Promise<void> {
     await this.deleteRow(recordKey(namespace, name));
+  }
+
+  async removeUnchanged(namespace: string, name: string, readIv: string): Promise<boolean> {
+    return this.deleteRow(recordKey(namespace, name), readIv);
   }
 
   async touchAccessed(namespace: string, name: string): Promise<void> {

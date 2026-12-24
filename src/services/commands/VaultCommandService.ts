@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { DEFAULT_NAMESPACE } from '../../constants/credentials/CredentialConstants.js';
-import type { CredentialMeta } from '../../models/credentials/SealedRecord.js';
-import type { Vault } from '../vaults/VaultService.js';
 import { metadataVaultFromEnv, vaultFromEnv } from '../vaults/VaultSetupService.js';
 import { confirmed, onlyArgument, parseCommand, readSecret } from './CommandLineService.js';
 
@@ -76,21 +74,6 @@ export async function listCommand(args: string[]): Promise<void> {
   }
 }
 
-async function findListed(
-  vault: Vault,
-  namespace: string,
-  name: string,
-): Promise<CredentialMeta | undefined> {
-  return (await vault.list({ namespace })).find((meta) => meta.name === name);
-}
-
-// Compares instants, because the Postgres driver returns Date objects where other stores give text.
-function sameVersion(before: CredentialMeta, now: CredentialMeta | undefined): boolean {
-  return (
-    now !== undefined && new Date(now.updatedAt).getTime() === new Date(before.updatedAt).getTime()
-  );
-}
-
 /** `cryptofort remove`: deletes one credential for good, once a person or `--yes` confirms it. */
 export async function removeCommand(args: string[]): Promise<void> {
   const { values, positionals } = parseCommand('remove', {
@@ -102,7 +85,8 @@ export async function removeCommand(args: string[]): Promise<void> {
   const namespace = values.namespace ?? DEFAULT_NAMESPACE;
   const vault = await metadataVaultFromEnv();
   const missing = `cryptofort remove: there is no ${name} in namespace ${namespace}`;
-  const listed = await findListed(vault, namespace, name);
+  const find = async () => (await vault.list({ namespace })).find((meta) => meta.name === name);
+  const listed = await find();
   if (!listed) throw new Error(missing);
   if (!values.yes) {
     const kept = `cryptofort remove: ${name} was kept`;
@@ -111,14 +95,15 @@ export async function removeCommand(args: string[]): Promise<void> {
     if (!(await confirmed(`Delete ${namespace}/${name}? There is no undo.`, kept))) {
       throw new Error(kept);
     }
-    // The prompt waits as long as the person takes, so another process can store a new value.
-    if (!sameVersion(listed, await findListed(vault, namespace, name))) {
-      throw new Error(
-        `cryptofort remove: ${name} changed while you were being asked, so it was kept. ` +
-          `Run it again to delete it`,
-      );
-    }
   }
-  if (!(await vault.remove(name, { namespace }))) throw new Error(missing);
+  // The prompt waits as long as the person takes, so another process can store a new value.
+  const updatedAt = values.yes ? undefined : listed.updatedAt;
+  if (!(await vault.remove(name, { namespace, updatedAt }))) {
+    if (values.yes || !(await find())) throw new Error(missing);
+    throw new Error(
+      `cryptofort remove: ${name} changed while you were being asked, so it was kept. ` +
+        `Run it again to delete it`,
+    );
+  }
   console.log(`Deleted ${name}`);
 }

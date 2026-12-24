@@ -7,7 +7,7 @@ interface MongoDBCollection {
   updateOne(filter: object, update: object): Promise<unknown>;
   findOne(filter: object): Promise<unknown>;
   find(filter: object, options: object): { toArray(): Promise<unknown[]> };
-  deleteOne(filter: object): Promise<unknown>;
+  deleteOne(filter: object): Promise<{ deletedCount: number }>;
   deleteMany(filter: object): Promise<{ deletedCount: number }>;
 }
 
@@ -46,8 +46,9 @@ export class MongoDBAdapter extends KeyedStore {
     return (await this.records.find({}, { projection }).toArray()) as TextRow[];
   }
 
-  protected async deleteRow(key: string): Promise<void> {
-    await this.records.deleteOne({ _id: key });
+  protected async deleteRow(key: string, iv?: string): Promise<boolean> {
+    const filter = iv === undefined ? { _id: key } : { _id: key, secret_iv: iv };
+    return (await this.records.deleteOne(filter)).deletedCount > 0;
   }
 
   // A null expiry is never matched: $lte only compares values of the same type.

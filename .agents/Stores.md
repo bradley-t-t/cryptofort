@@ -16,6 +16,9 @@ the same on all of them.
   expiry in the delete itself.
 - Keep `reseal` on SQLite, Postgres and Supabase, matching the IV that was opened. Leave it out of
   stores on `KeyedStore`: no record without name binding was ever written to them.
+- Give every store `removeUnchanged`, matching the IV that was read in the delete itself, so
+  `cryptofort remove` never deletes a secret stored while it asked. It is optional in
+  `CredentialStore` so that stores written by users of the package still compile.
 - `init()` runs on every start, so it must be idempotent: create the schema when it is missing and
   do nothing when it exists.
 - Build the schema from `src/constants/stores/SchemaConstants.ts`, so every store keeps the same

@@ -20,6 +20,8 @@ export abstract class SQLTable extends KeyedStore {
   /** The placeholder for the value at this position, counted from 0. */
   protected abstract mark(position: number): string;
   protected abstract execute(sql: string, values?: (string | null)[]): Promise<SQLResult>;
+  /** The IV column in a form this database can compare with text. */
+  protected readonly comparableIv: string = 'secret_iv';
 
   // The table is looked for first, so an account that may not create tables can use one made for it.
   // Any other problem, such as a refused login, fails again on the create and is reported from there.
@@ -59,8 +61,13 @@ export abstract class SQLTable extends KeyedStore {
     return (await this.execute(`select ${META_COLUMNS.join(', ')} from ${TABLE}`)).rows;
   }
 
-  protected async deleteRow(key: string): Promise<void> {
-    await this.execute(`delete from ${TABLE} where record_key = ${this.mark(0)}`, [key]);
+  protected async deleteRow(key: string, iv?: string): Promise<boolean> {
+    const byKey = `delete from ${TABLE} where record_key = ${this.mark(0)}`;
+    const { count } =
+      iv === undefined
+        ? await this.execute(byKey, [key])
+        : await this.execute(`${byKey} and ${this.comparableIv} = ${this.mark(1)}`, [key, iv]);
+    return count > 0;
   }
 
   async removeExpired(now: string): Promise<number> {

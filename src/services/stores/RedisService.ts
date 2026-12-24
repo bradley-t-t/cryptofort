@@ -17,7 +17,8 @@ redis.call('hset', KEYS[1], unpack(ARGV))
 return redis.call('sadd', KEYS[2], KEYS[1])`;
 const UPDATE = `if redis.call('exists', KEYS[1]) == 0 then return 0 end
 return redis.call('hset', KEYS[1], unpack(ARGV))`;
-const REMOVE = `redis.call('srem', KEYS[2], KEYS[1])
+const REMOVE = `if ARGV[1] and redis.call('hget', KEYS[1], 'secret_iv') ~= ARGV[1] then return 0 end
+redis.call('srem', KEYS[2], KEYS[1])
 return redis.call('del', KEYS[1])`;
 const REMOVE_EXPIRED = `local expiry = redis.call('hget', KEYS[1], 'expires_at')
 if not expiry or expiry == 'null' or expiry > ARGV[1] then return 0 end
@@ -68,8 +69,9 @@ export class RedisAdapter extends KeyedStore {
     return rows.filter((row) => row !== null);
   }
 
-  protected async deleteRow(key: string): Promise<void> {
-    await this.script(REMOVE, PREFIX + key);
+  protected async deleteRow(key: string, iv?: string): Promise<boolean> {
+    const held = iv === undefined ? [] : [JSON.stringify(iv)];
+    return (await this.script(REMOVE, PREFIX + key, held)) === 1;
   }
 
   async removeExpired(now: string): Promise<number> {

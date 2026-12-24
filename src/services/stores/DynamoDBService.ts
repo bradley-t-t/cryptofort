@@ -129,8 +129,12 @@ export class DynamoDBAdapter extends KeyedStore {
     return (await this.scan(META_COLUMNS)).map(fromItem);
   }
 
-  protected async deleteRow(key: string): Promise<void> {
-    await this.client.deleteItem(this.key(key) as never);
+  protected async deleteRow(key: string, iv?: string): Promise<boolean> {
+    const unchanged = iv !== undefined && {
+      ConditionExpression: 'secret_iv = :iv',
+      ExpressionAttributeValues: toItem({ ':iv': iv }),
+    };
+    return this.whenTrue(this.client.deleteItem({ ...this.key(key), ...unchanged } as never));
   }
 
   async removeExpired(now: string): Promise<number> {

@@ -254,6 +254,13 @@ export class SqliteAdapter implements CredentialStore {
       .run(namespace, name);
   }
 
+  async removeUnchanged(namespace: string, name: string, readIv: string): Promise<boolean> {
+    const info = this.conn()
+      .prepare(`delete from ${TABLE} where namespace = ? and name = ? and secret_iv = ?`)
+      .run(namespace, name, readIv) as { changes: number };
+    return info.changes > 0;
+  }
+
   async removeExpired(now: string): Promise<number> {
     const info = this.conn()
       .prepare(`delete from ${TABLE} where expires_at is not null and expires_at <= ?`)

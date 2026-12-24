@@ -2,6 +2,20 @@
   "runs": [
     {
       "ran": "2026-12-24",
+      "read": 6,
+      "skipped": 63,
+      "spotted": 5,
+      "left": 0
+    },
+    {
+      "ran": "2026-12-24",
+      "read": 19,
+      "skipped": 63,
+      "spotted": 5,
+      "left": 0
+    },
+    {
+      "ran": "2026-12-24",
       "read": 54,
       "skipped": 0,
       "spotted": 0,
@@ -9,6 +23,7 @@
     }
   ],
   "decisions": {
+    ".agents/Project.md": "the opening lines stay, they are the context the other lines need and not a pitch",
     "review finding 7": "no tests added, tests are written only when asked for; each guard was proved with a throwaway script",
     "review finding 5": "accepted, reading the process environment is a service and an error class is a model",
     "package.json": "version is left alone, a release is a separate act",
@@ -18,5 +33,13 @@
     "src/services/vaults/VaultService.ts": "a lost first-read reseal is fixed with a new optional store method and not a changed `update`, so a store written by a user of the package still compiles and stays safe",
     "ralph loop": "its script and stop hook act on this machine's folder and the worktree is on the Pi, so the rounds are run by the session against the same three end conditions"
   },
-  "misses": []
+  "misses": [
+    {
+      "found": "2026-12-24",
+      "rule": "shared-state",
+      "path": "src/services/commands/VaultCommandService.ts",
+      "why": "the version check and the delete were two steps",
+      "open": true
+    }
+  ]
 }

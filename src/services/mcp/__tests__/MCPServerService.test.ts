@@ -14,7 +14,12 @@ describe('mcp buildTools', () => {
   let vault: Vault;
   beforeEach(async () => {
     vault = await makeVault();
-    await vault.put({ name: 'stripe-key', secret: 'sk_live_1', provider: 'stripe', tags: ['pay'] });
+    await vault.put({
+      name: 'stripe-key',
+      secret: 'made-up-value',
+      provider: 'stripe',
+      tags: ['pay'],
+    });
   });
 
   it('exposes metadata tools only by default', () => {
@@ -56,13 +61,13 @@ describe('mcp buildTools', () => {
     const res = await tools.credential_search.handler({ query: 'stripe' });
     const text = res.content[0].text;
     expect(text).toContain('stripe-key');
-    expect(text).not.toContain('sk_live_1');
+    expect(text).not.toContain('made-up-value');
   });
 
   it('credential_get returns the decrypted secret', async () => {
     const tools = buildTools(vault, { allowSecretRead: true });
     const res = await tools.credential_get.handler({ name: 'stripe-key' });
-    expect(res.content[0].text).toBe('sk_live_1');
+    expect(res.content[0].text).toBe('made-up-value');
   });
 
   it('credential_get reports when a credential is missing', async () => {

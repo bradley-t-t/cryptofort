@@ -90,6 +90,13 @@ export class PostgresAdapter implements CredentialStore {
       where namespace = ${namespace} and name = ${name}`;
   }
 
+  async removeUnchanged(namespace: string, name: string, readIv: string): Promise<boolean> {
+    const rows = await this.sql`delete from cryptofort_credentials
+      where namespace = ${namespace} and name = ${name} and secret_iv = ${readIv}
+      returning id`;
+    return rows.length > 0;
+  }
+
   async removeExpired(now: string): Promise<number> {
     const rows = await this.sql`delete from cryptofort_credentials
       where expires_at is not null and expires_at <= ${now}
