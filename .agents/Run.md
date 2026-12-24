@@ -20,7 +20,8 @@ cryptofort run [--namespace <ns>] [--env-file <path>] <credential>[=<ENV_VAR>]..
   because a key others could read has to be treated as read.
 - The command gets this process's environment minus every `CRYPTOFORT_*` variable and
   `SUPABASE_SERVICE_ROLE_KEY`, and nothing from the env file. Named credentials are applied last,
-  so one mapped onto a removed name on purpose is still set. `PG*` variables pass through.
+  so one mapped onto a removed name on purpose is still set. `PG*` and
+  `AWS_*` variables pass through.
 - Every credential is resolved before the command starts. If any is missing or expired, it names
   each one and runs nothing: a command missing a value fails later and further from the cause.
 - Exit codes: the command's own; 128 + n when signal n stopped it; 1 for a missing credential or a

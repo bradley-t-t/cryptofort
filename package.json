@@ -1,7 +1,7 @@
 {
   "name": "cryptofort",
   "mcpName": "io.github.bradley-t-t/cryptofort",
-  "version": "2026.52.0",
+  "version": "2026.52.1",
   "description": "Encrypted vault that lets AI agents use your API keys without showing them the values",
   "license": "MIT",
   "homepage": "https://github.com/bradley-t-t/cryptofort",
@@ -28,7 +28,15 @@
     "mcp-server",
     "claude-code",
     "ai-agents",
-    "api-keys"
+    "api-keys",
+    "mysql",
+    "mariadb",
+    "sqlserver",
+    "oracle",
+    "mongodb",
+    "redis",
+    "elasticsearch",
+    "dynamodb"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
@@ -71,33 +79,70 @@
     "node": ">=22.13"
   },
   "peerDependencies": {
+    "@aws-sdk/client-dynamodb": ">=3.0.0",
+    "@elastic/elasticsearch": ">=8.0.0",
     "@supabase/supabase-js": ">=2.0.0",
     "better-sqlite3": ">=11.0.0",
-    "postgres": ">=3.4.0"
+    "mongodb": ">=6.0.0",
+    "mssql": ">=11.0.0",
+    "mysql2": ">=3.0.0",
+    "oracledb": ">=6.0.0",
+    "postgres": ">=3.4.0",
+    "redis": ">=4.0.0"
   },
   "peerDependenciesMeta": {
+    "@aws-sdk/client-dynamodb": {
+      "optional": true
+    },
+    "@elastic/elasticsearch": {
+      "optional": true
+    },
     "@supabase/supabase-js": {
       "optional": true
     },
     "better-sqlite3": {
       "optional": true
     },
+    "mongodb": {
+      "optional": true
+    },
+    "mssql": {
+      "optional": true
+    },
+    "mysql2": {
+      "optional": true
+    },
+    "oracledb": {
+      "optional": true
+    },
     "postgres": {
+      "optional": true
+    },
+    "redis": {
       "optional": true
     }
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1197.0",
+    "@elastic/elasticsearch": "^9.6.1",
     "@eslint/js": "^10.0.1",
     "@supabase/supabase-js": "^2.106.2",
     "@types/better-sqlite3": "^9.6.0",
+    "@types/mssql": "^12.3.2",
     "@types/node": "^26",
+    "@types/oracledb": "^26.1.0",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "better-sqlite3": "^13.0.3",
     "eslint": "^10.10.0",
     "globals": "^17.12.0",
+    "mongodb": "^8.0.0",
+    "mssql": "^12.8.9",
+    "mysql2": "^3.27.0",
+    "oracledb": "^26.1.0",
     "postgres": "^4.1.1",
     "prettier": "^3.9.6",
+    "redis": "^6.4.0",
     "tsup": "^9.0.0",
     "typescript": "^5.6.0",
     "vitest": "^5.0.0"

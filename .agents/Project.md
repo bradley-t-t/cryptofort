@@ -1,7 +1,6 @@
 # Project
 
-`cryptofort` is an encrypted credential vault for Node. It stores secrets in SQLite, Postgres or
-Supabase, sealed with AES-256-GCM. It also ships an MCP server (`cryptofort-mcp`) and a CLI
+`cryptofort` is an encrypted credential vault for Node. It stores secrets in one of eleven databases, sealed with AES-256-GCM. It also ships an MCP server (`cryptofort-mcp`) and a CLI
 (`cryptofort`) that sets a vault up, stores credentials and hands them to a command without printing
 them.
 
