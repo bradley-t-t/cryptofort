@@ -12,9 +12,10 @@ them.
   those two is internal and can change.
 - `src/MCP.ts` starts the `cryptofort-mcp` bin and `src/CLI.ts` starts the `cryptofort` bin.
 - The help text of every command is in `src/constants/commands/UsageConstants.ts`.
-- `cryptofort setup` writes `~/.cryptofort/env` (settings) and `~/.cryptofort/vault.db`, and keeps the
-  master key in the keychain, or in `env` when there is none. That file is read only when no
-  `CRYPTOFORT_*` variable is set, and is never overwritten.
+- `cryptofort setup` writes `~/.cryptofort/env` (settings) and `~/.cryptofort/vault.db`, and keeps
+  the master key in the keychain, or in `env` when there is none. That file is read only when no
+  `CRYPTOFORT_*` variable is set. Never replace it: setup changes only its key line, when it moves
+  the key into a keychain.
 - `tsup.config.ts` names every entry so the built files keep their paths: `dist/index.*`,
   `dist/mcp/server.*`, `dist/mcp/bin.js`, `dist/cli/bin.js`. package.json `bin` and `exports` point
   at them, and machines that run the MCP server start `dist/mcp/bin.js` directly. Keep those paths.
@@ -44,8 +45,8 @@ Use `npm install` only to change the lockfile.
 
 - TypeScript is strict. No `any` outside `__tests__` folders; prefer a precise type over a cast.
 - ESM everywhere, with `.js` on every relative import specifier, even though the files are `.ts`.
-- Error messages start with `cryptofort:` (or `cryptofort run:` in the CLI) and name the variable,
-  table or key at fault and what to do about it.
+- Error messages start with `cryptofort:` (or `cryptofort <command>:` in the CLI) and name the
+  variable, table or key at fault and what to do about it.
 - Never log a secret: not in an error, a debug line or a test fixture that looks real.
 - Database drivers are optional peer dependencies. Import them with `await import(...)` so nobody
   installs a client they do not use.
@@ -67,8 +68,9 @@ Use `npm install` only to change the lockfile.
   success only once a live record is there.
 - `get`, `put` and `remove` default to the `default` namespace; `search` and `list` span all of
   them unless one is passed.
-- `remove` returns whether a record was there, because a mistyped name otherwise looks exactly like
-  a delete that worked.
+- `remove` returns whether a record was deleted, because a mistyped name otherwise looks exactly
+  like a delete that worked. Given the `updatedAt` from a list or search, it keeps a record that
+  has changed or expired since and returns false.
 - A failed tag check on `get` means the wrong key or a record that was altered or copied; there is
   no repair but to `put` the right value again.
 

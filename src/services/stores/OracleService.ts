@@ -23,6 +23,9 @@ export class OracleAdapter extends SQLTable {
     long: 'clob',
   })})'; exception when others then if sqlcode != -955 then raise; end if; end;`;
 
+  // Oracle refuses to compare a clob with text.
+  protected override readonly comparableIv = 'to_char(secret_iv)';
+
   constructor(private readonly client: OracleClient) {
     super();
   }

@@ -146,6 +146,18 @@ export class SupabaseAdapter implements CredentialStore {
     check('remove', error);
   }
 
+  async removeUnchanged(namespace: string, name: string, readIv: string): Promise<boolean> {
+    const { data, error } = await this.client
+      .from(TABLE)
+      .delete()
+      .eq('namespace', namespace)
+      .eq('name', name)
+      .eq('secret_iv', readIv)
+      .select('id');
+    check('remove', error);
+    return (data ?? []).length > 0;
+  }
+
   async removeExpired(now: string): Promise<number> {
     const { data, error } = await this.client
       .from(TABLE)

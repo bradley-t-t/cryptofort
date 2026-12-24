@@ -23,6 +23,8 @@ const PAGE = 1000;
 // Elasticsearch refuses a write that raced another on the same record. Trying again always works in
 // the end, because each refusal means the other write went through.
 const RETRIES = 50;
+const REMOVE_UNCHANGED =
+  "if (ctx._source.secret_iv == params.iv) { ctx.op = 'delete' } else { ctx.op = 'noop' }";
 
 function statusOf(err: unknown): number | undefined {
   return (err as { statusCode?: number }).statusCode;
@@ -96,8 +98,19 @@ export class ElasticsearchAdapter extends KeyedStore {
     }
   }
 
-  protected async deleteRow(key: string): Promise<void> {
-    await this.unlessMissing(this.send('DELETE', `/_doc/${key}`, undefined, { refresh: 'true' }));
+  protected async deleteRow(key: string, iv?: string): Promise<boolean> {
+    const refresh = { refresh: 'true' };
+    const request =
+      iv === undefined
+        ? this.send('DELETE', `/_doc/${key}`, undefined, refresh)
+        : this.send(
+            'POST',
+            `/_update/${key}`,
+            { script: { source: REMOVE_UNCHANGED, params: { iv } } },
+            { ...refresh, retry_on_conflict: RETRIES },
+          );
+    const reply = (await this.unlessMissing(request)) as { result: string } | null;
+    return reply?.result === 'deleted';
   }
 
   // A record changed while this runs is skipped, not deleted; the next sweep looks at it again.

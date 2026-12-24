@@ -210,14 +210,27 @@ export class Vault {
     return this.adapter.removeExpired(new Date().toISOString());
   }
 
-  // Returns whether a record was there: a mistyped name removes nothing and otherwise looks exactly
-  // like a delete that worked.
-  async remove(name: string, opts: { namespace?: string } = {}): Promise<boolean> {
+  /** Returns whether a record was deleted: a mistyped name removes nothing and otherwise looks
+   * exactly like a delete that worked. With `updatedAt`, as search and list give it, a record that
+   * has changed or expired since is kept. */
+  async remove(
+    name: string,
+    opts: { namespace?: string; updatedAt?: string } = {},
+  ): Promise<boolean> {
     const namespace = opts.namespace ?? DEFAULT_NAMESPACE;
     this.checkIdentifiers(namespace, name);
     const existing = await this.adapter.findByName(namespace, name);
     if (!existing) {
       return false;
+    }
+    if (opts.updatedAt !== undefined) {
+      // Compares instants, because the Postgres driver returns Date objects where others give text.
+      const sameVersion =
+        new Date(existing.updatedAt).getTime() === new Date(opts.updatedAt).getTime();
+      if (!sameVersion || this.isExpired(existing)) return false;
+      if (this.adapter.removeUnchanged) {
+        return this.adapter.removeUnchanged(namespace, name, existing.secretIv);
+      }
     }
     await this.adapter.remove(namespace, name);
     return true;

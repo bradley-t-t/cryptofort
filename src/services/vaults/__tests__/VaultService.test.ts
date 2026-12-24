@@ -16,8 +16,8 @@ describe('Vault', () => {
   });
 
   it('put then get returns the decrypted secret', async () => {
-    await vault.put({ name: 'stripe-key', secret: 'sk_live_123', provider: 'stripe' });
-    expect(await vault.get('stripe-key')).toBe('sk_live_123');
+    await vault.put({ name: 'stripe-key', secret: 'made-up-value', provider: 'stripe' });
+    expect(await vault.get('stripe-key')).toBe('made-up-value');
   });
 
   it('get returns null for a missing credential', async () => {
@@ -33,11 +33,11 @@ describe('Vault', () => {
   });
 
   it('search returns metadata but never the secret', async () => {
-    await vault.put({ name: 'stripe-key', secret: 'sk_live_123', description: 'stripe' });
+    await vault.put({ name: 'stripe-key', secret: 'made-up-value', description: 'stripe' });
     const hits = await vault.search('stripe');
     expect(hits).toHaveLength(1);
     const serialized = JSON.stringify(hits);
-    expect(serialized).not.toContain('sk_live_123');
+    expect(serialized).not.toContain('made-up-value');
     expect(serialized).not.toContain('secretCiphertext');
   });
 

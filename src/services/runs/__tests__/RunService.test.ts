@@ -21,12 +21,12 @@ describe('childEnv', () => {
         SUPABASE_SERVICE_ROLE_KEY: 'service',
         SUPABASE_URL: 'https://ref.supabase.co',
       },
-      { STRIPE_KEY: 'sk_live_1' },
+      { STRIPE_KEY: 'made-up-value' },
     );
     expect(env).toEqual({
       PATH: '/usr/bin',
       SUPABASE_URL: 'https://ref.supabase.co',
-      STRIPE_KEY: 'sk_live_1',
+      STRIPE_KEY: 'made-up-value',
     });
   });
 
@@ -43,15 +43,15 @@ describe('resolveCredentials', () => {
   let vault: Vault;
   beforeEach(async () => {
     vault = await makeVault();
-    await vault.put({ name: 'stripe-key', secret: 'sk_live_1' });
+    await vault.put({ name: 'stripe-key', secret: 'made-up-value' });
     await vault.put({ name: 'db-url', secret: 'postgres://staging', namespace: 'staging' });
   });
 
   it('decrypts each credential into the variable it was mapped to', async () => {
     const plan = parseRunArgs(['stripe-key', 'stripe-key=OTHER', '--', 'x']);
     expect(await resolveCredentials(vault, plan)).toEqual({
-      STRIPE_KEY: 'sk_live_1',
-      OTHER: 'sk_live_1',
+      STRIPE_KEY: 'made-up-value',
+      OTHER: 'made-up-value',
     });
   });
 
@@ -65,7 +65,7 @@ describe('resolveCredentials', () => {
     const err = await resolveCredentials(vault, plan).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(MissingCredentialError);
     expect((err as MissingCredentialError).names).toEqual(['nope', 'db-url']);
-    expect((err as Error).message).not.toContain('sk_live_1');
+    expect((err as Error).message).not.toContain('made-up-value');
   });
 
   it('treats an expired credential as missing', async () => {
@@ -78,10 +78,10 @@ describe('resolveCredentials', () => {
 describe('runCommand', () => {
   it('runs the command with the environment it was given and returns its exit code', async () => {
     const script =
-      'process.exit(process.env.STRIPE_KEY === "sk_live_1" && !process.env.CRYPTOFORT_MASTER_KEY ? 7 : 1)';
+      'process.exit(process.env.STRIPE_KEY === "made-up-value" && !process.env.CRYPTOFORT_MASTER_KEY ? 7 : 1)';
     const env = childEnv(
       { ...process.env, CRYPTOFORT_MASTER_KEY: 'master' },
-      { STRIPE_KEY: 'sk_live_1' },
+      { STRIPE_KEY: 'made-up-value' },
     );
     expect(await runCommand([process.execPath, '-e', script], env)).toEqual({
       code: 7,
