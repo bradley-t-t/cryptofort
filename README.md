@@ -1,3 +1,5 @@
+![CryptoFort logo](https://raw.githubusercontent.com/bradley-t-t/cryptofort/main/.github/logo.svg)
+
 # CryptoFort
 
 CryptoFort is an encrypted vault that lets AI agents use your API keys without showing them the values: the agent finds a key by name, and CryptoFort hands the value straight to the command that needs it. Run `npx cryptofort@latest setup` to create a vault on your machine, keep its key in the system keychain and connect it to Claude Code, Codex, Cursor and VS Code. It is also a library for Node.js apps, and it can keep the vault in PostgreSQL, SQLite, MySQL, Redis, SQL Server, MariaDB, MongoDB, Elasticsearch, Oracle, DynamoDB or Supabase.
