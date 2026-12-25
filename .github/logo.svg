@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="CryptoFort">
+  <defs>
+    <linearGradient id="wall" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#14A08F"/>
+      <stop offset="1" stop-color="#0B8578"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#D9780A" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="27" cy="82" r="14"/>
+    <path d="M80 82h35v20M98 82v13"/>
+  </g>
+  <path fill="url(#wall)" d="M34 13a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v13h9V13a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v13h9V13a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v31a8 8 0 0 1-8 8v60a8 8 0 0 1-8 8H50a8 8 0 0 1-8-8V52a8 8 0 0 1-8-8z"/>
+</svg>
