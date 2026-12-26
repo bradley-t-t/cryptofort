@@ -12,6 +12,8 @@ them.
   those two is internal and can change.
 - `src/MCP.ts` starts the `cryptofort-mcp` bin and `src/CLI.ts` starts the `cryptofort` bin.
 - The help text of every command is in `src/constants/commands/UsageConstants.ts`.
+- `docs/index.html` is the user guide, one page served by GitHub Pages from `main`. Change it with any
+  command, flag, setting or error message it names, and run each command it shows before landing.
 - `cryptofort setup` writes `~/.cryptofort/env` (settings) and `~/.cryptofort/vault.db`, and keeps
   the master key in the keychain, or in `env` when there is none. That file is read only when no
   `CRYPTOFORT_*` variable is set. Never replace it: setup changes only its key line, when it moves

@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CryptoFort Guide</title>
+    <meta
+      name="description"
+      content="How to set up CryptoFort, use your API keys with an AI agent without showing it the values, and back up and restore a vault."
+    />
+    <link rel="canonical" href="https://bradley-t-t.github.io/cryptofort/" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20128%20128%22%20width%3D%22128%22%20height%3D%22128%22%20fill%3D%22none%22%20role%3D%22img%22%20aria-label%3D%22CryptoFort%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22wall%22%20x1%3D%2264%22%20y1%3D%228%22%20x2%3D%2264%22%20y2%3D%22120%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%0A%20%20%20%20%20%20%3Cstop%20stop-color%3D%22%2314A08F%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230B8578%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20stroke%3D%22%23D9780A%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2227%22%20cy%3D%2282%22%20r%3D%2214%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M80%2082h35v20M98%2082v13%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cpath%20fill%3D%22url%28%23wall%29%22%20d%3D%22M34%2013a5%205%200%200%201%205-5h4a5%205%200%200%201%205%205v13h9V13a5%205%200%200%201%205-5h4a5%205%200%200%201%205%205v13h9V13a5%205%200%200%201%205-5h4a5%205%200%200%201%205%205v31a8%208%200%200%201-8%208v60a8%208%200%200%201-8%208H50a8%208%200%200%201-8-8V52a8%208%200%200%201-8-8z%22/%3E%0A%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fff;
+        --panel: #f4f7f6;
+        --text: #17211f;
+        --muted: #51605d;
+        --line: #d9e1df;
+        --accent: #08695f;
+        --orange: #a85a00;
+        --note: #fdf5ea;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101615;
+          --panel: #18211f;
+          --text: #e6edeb;
+          --muted: #a3b2ae;
+          --line: #2b3734;
+          --accent: #4cc4b4;
+          --orange: #f0a04b;
+          --note: #261d11;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 24px;
+        -webkit-text-size-adjust: 100%;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 2px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 3px;
+      }
+      .bar {
+        border-bottom: 1px solid var(--line);
+      }
+      .bar div {
+        max-width: 1040px;
+        margin: auto;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 650;
+        font-size: 16px;
+        color: var(--text);
+        text-decoration: none;
+        margin-right: auto;
+      }
+      .brand svg {
+        width: 26px;
+        height: 26px;
+      }
+      .out {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 14px;
+      }
+      .out:hover {
+        color: var(--text);
+      }
+      .out svg {
+        width: 16px;
+        height: 16px;
+      }
+      .page {
+        max-width: 1040px;
+        margin: auto;
+        padding: 0 24px;
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 56px;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        padding: 36px 0;
+        max-height: 100vh;
+        overflow: auto;
+      }
+      nav ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      nav a {
+        display: block;
+        padding: 5px 12px;
+        border-left: 2px solid var(--line);
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 14px;
+      }
+      nav a:hover,
+      nav a[aria-current] {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      main {
+        padding: 32px 0 64px;
+        min-width: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+        letter-spacing: -0.01em;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 16px;
+        margin: 0;
+        max-width: 62ch;
+      }
+      section {
+        padding-top: 32px;
+        margin-top: 32px;
+        border-top: 1px solid var(--line);
+      }
+      h2 {
+        font-size: 20px;
+        line-height: 1.3;
+        margin: 0 0 10px;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 26px 0 6px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 72ch;
+      }
+      ul,
+      ol {
+        margin: 0 0 12px;
+        padding-left: 22px;
+      }
+      main ul {
+        max-width: 72ch;
+      }
+      main li {
+        margin: 6px 0;
+      }
+      li .code {
+        margin: 8px 0 12px;
+      }
+      code {
+        font:
+          0.88em/1.5 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--panel);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: break-word;
+      }
+      p code,
+      li code {
+        white-space: nowrap;
+      }
+      pre code {
+        white-space: pre;
+      }
+      .code {
+        margin: 0 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--panel);
+      }
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 6px 0 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      pre {
+        margin: 0;
+        padding: 11px 14px;
+        overflow-x: auto;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        font-size: 13px;
+      }
+      .copy {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        padding: 5px 8px;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+      .copy:hover {
+        color: var(--accent);
+      }
+      .copy svg {
+        width: 14px;
+        height: 14px;
+      }
+      .note {
+        display: flex;
+        gap: 10px;
+        background: var(--note);
+        border-radius: 8px;
+        padding: 11px 14px;
+        margin: 0 0 14px;
+      }
+      .note svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin-top: 3px;
+        color: var(--orange);
+      }
+      .note p {
+        margin: 0;
+      }
+      .note code {
+        background: none;
+        padding: 0;
+      }
+      blockquote {
+        margin: 0 0 14px;
+        padding: 9px 14px;
+        border-left: 3px solid var(--accent);
+        background: var(--panel);
+        border-radius: 0 8px 8px 0;
+      }
+      .table {
+        overflow-x: auto;
+        margin: 0 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      td:first-child code {
+        white-space: nowrap;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 14px;
+        border-top: 1px solid var(--line);
+      }
+      thead th {
+        border-top: 0;
+        background: var(--panel);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      #databases th,
+      #databases td {
+        padding: 7px 12px;
+      }
+      #databases td code {
+        white-space: nowrap;
+      }
+      dt {
+        font-weight: 600;
+        margin-top: 14px;
+      }
+      dd {
+        margin: 2px 0 0;
+        max-width: 72ch;
+      }
+      dl {
+        margin: 0 0 20px;
+      }
+      @media (max-width: 760px) {
+        .bar div {
+          padding: 11px 18px;
+          gap: 16px;
+        }
+        .page {
+          display: block;
+          padding: 0 18px;
+        }
+        nav {
+          position: static;
+          padding: 20px 0 0;
+          max-height: none;
+        }
+        nav ul {
+          columns: 2;
+          column-gap: 14px;
+        }
+        nav li {
+          break-inside: avoid;
+        }
+        nav a {
+          padding: 4px 10px;
+          font-size: 13.5px;
+        }
+        main {
+          padding-top: 24px;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        #use-keys .flags table,
+        #use-keys .flags tbody,
+        #use-keys .flags tr,
+        #use-keys .flags td {
+          display: block;
+        }
+        #use-keys .flags thead {
+          display: none;
+        }
+        #use-keys .flags tr {
+          padding: 9px 14px;
+          border-top: 1px solid var(--line);
+        }
+        #use-keys .flags tr:first-child {
+          border-top: 0;
+        }
+        #use-keys .flags td {
+          border: 0;
+          padding: 1px 0;
+        }
+        #databases table,
+        #databases tbody,
+        #databases tr,
+        #databases td {
+          display: block;
+        }
+        #databases thead {
+          display: none;
+        }
+        #databases tr {
+          padding: 9px 14px;
+          border-top: 1px solid var(--line);
+        }
+        #databases tr:first-child {
+          border-top: 0;
+        }
+        #databases td {
+          border: 0;
+          padding: 1px 0;
+        }
+        #databases td:first-child {
+          font-weight: 600;
+        }
+        #databases td:not(:first-child) {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0 6px;
+        }
+        #databases td:not(:first-child)::before {
+          content: attr(data-label);
+          flex: 0 0 68px;
+          color: var(--muted);
+          font-size: 13px;
+        }
+        #databases td:last-child br {
+          display: none;
+        }
+        #databases td:last-child code ~ code {
+          margin-left: 74px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div>
+        <a class="brand" href="https://bradley-t-t.github.io/cryptofort/"
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 128 128"
+            width="128"
+            height="128"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient
+                id="wall"
+                x1="64"
+                y1="8"
+                x2="64"
+                y2="120"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#14A08F" />
+                <stop offset="1" stop-color="#0B8578" />
+              </linearGradient>
+            </defs>
+            <g stroke="#D9780A" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="27" cy="82" r="14" />
+              <path d="M80 82h35v20M98 82v13" />
+            </g>
+            <path
+              fill="url(#wall)"
+              d="M34 13a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v13h9V13a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v13h9V13a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v31a8 8 0 0 1-8 8v60a8 8 0 0 1-8 8H50a8 8 0 0 1-8-8V52a8 8 0 0 1-8-8z"
+            /></svg
+          >CryptoFort</a
+        >
+        <a class="out" href="https://www.npmjs.com/package/cryptofort"
+          ><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z"
+            /></svg
+          >npm</a
+        >
+        <a class="out" href="https://github.com/bradley-t-t/cryptofort"
+          ><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+            /></svg
+          >GitHub</a
+        >
+      </div>
+    </header>
+    <div class="page">
+      <nav aria-label="Guide">
+        <ul>
+          <li><a href="#set-up">Set Up</a></li>
+          <li><a href="#store-keys">Store Your Keys</a></li>
+          <li><a href="#use-keys">Use Keys With Your Agent</a></li>
+          <li><a href="#back-up">Back Up and Restore</a></li>
+          <li><a href="#limits">What It Doesn’t Protect</a></li>
+          <li><a href="#databases">Use Another Database</a></li>
+          <li><a href="#library">Use the Node.js Library</a></li>
+          <li><a href="#problems">Fix Common Problems</a></li>
+        </ul>
+      </nav>
+      <main>
+        <h1>CryptoFort Guide</h1>
+        <p class="lead">
+          CryptoFort is an encrypted vault for API keys. Your AI agent finds a key by name, and
+          CryptoFort hands the value straight to the command that needs it, so the agent doesn’t
+          have to see it.
+        </p>
+        <section id="set-up">
+          <h2>Set Up</h2>
+          <p>
+            You need <a href="https://nodejs.org">Node.js</a> 22.13 or newer. Nothing else has to be
+            installed first.
+          </p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>npx cryptofort@latest setup</code></pre>
+          </figure>
+          <p>Setup does three things:</p>
+          <ul>
+            <li>
+              It creates an encrypted vault in a <code>.cryptofort</code> folder in your home
+              folder.
+            </li>
+            <li>
+              It puts the master key, which opens the vault, in your computer’s keychain. A computer
+              with no usable keychain, such as a server, gets the key in
+              <code>~/.cryptofort/env</code> instead, and setup says so.
+            </li>
+            <li>
+              It connects CryptoFort to Claude Code, Codex, Cursor and VS Code, whichever of them it
+              finds. Restart them afterward.
+            </li>
+          </ul>
+          <p>
+            Running setup again is safe. It keeps the vault you have and connects any new client it
+            finds.
+          </p>
+          <div class="note">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+            </svg>
+            <p>
+              Back up the master key now with <code>npx cryptofort@latest key</code>. If you lose
+              the master key, nothing can open the vault.
+              <a href="#back-up">Back Up and Restore</a> has the steps.
+            </p>
+          </div>
+          <h3>Connect Another Client</h3>
+          <p>For any other MCP client that takes a JSON configuration, add this entry:</p>
+          <figure class="code">
+            <figcaption>
+              <span>MCP configuration</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>{
+  "mcpServers": {
+    "cryptofort": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "cryptofort@latest", "mcp"]
+    }
+  }
+}</code></pre>
+          </figure>
+          <p>
+            On Windows, use <code>cmd</code> as the command and put <code>"/c", "npx"</code> at the
+            start of <code>args</code>.
+          </p>
+        </section>
+        <section id="store-keys">
+          <h2>Store Your Keys</h2>
+          <p>
+            Do this in your own terminal, not in a chat with an agent. The value is typed at a
+            hidden prompt, so it stays out of your shell history.
+          </p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre
+              tabindex="0"
+            ><code>npx cryptofort@latest add stripe-key --provider stripe --description "Test account"</code></pre>
+          </figure>
+          <p>The provider and description are optional. They help an agent find the right key.</p>
+          <p>To bring in the values from a <code>.env</code> file at once:</p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>npx cryptofort@latest import .env</code></pre>
+          </figure>
+          <p>
+            Each value is stored under its own variable name. Names already in the vault are skipped
+            unless you add <code>--replace</code>. Empty values and CryptoFort’s own settings are
+            always skipped. The <code>.env</code> file isn’t changed, so delete it yourself once
+            nothing reads it.
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">To Do This</th>
+                  <th scope="col">Run</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="To Do This">See what is stored, without the values</td>
+                  <td data-label="Run"><code>npx cryptofort@latest list</code></td>
+                </tr>
+                <tr>
+                  <td data-label="To Do This">Change a value</td>
+                  <td data-label="Run">
+                    <code>npx cryptofort@latest add stripe-key</code> again with the new value
+                  </td>
+                </tr>
+                <tr>
+                  <td data-label="To Do This">Delete a key for good</td>
+                  <td data-label="Run"><code>npx cryptofort@latest remove stripe-key</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Keep Two Keys With the Same Name</h3>
+          <p>
+            A namespace separates keys that share a name, such as test and live. Without one, a key
+            goes in <code>default</code>. Add <code>--namespace</code> every time you change, use or
+            delete a key outside <code>default</code>.
+          </p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>npx cryptofort@latest add stripe-key --namespace live
+npx cryptofort@latest run --namespace live stripe-key -- node refund.js</code></pre>
+          </figure>
+        </section>
+        <section id="use-keys">
+          <h2>Use Keys With Your Agent</h2>
+          <p>Ask for the job and say that the key is in CryptoFort. For example:</p>
+          <blockquote>Run refund.js for order 1042. The Stripe key is in CryptoFort.</blockquote>
+          <p>
+            The agent searches the vault, finds the name <code>stripe-key</code>, and runs your
+            script through CryptoFort:
+          </p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre
+              tabindex="0"
+            ><code>npx -y cryptofort@latest run stripe-key -- node refund.js 1042</code></pre>
+          </figure>
+          <p>
+            The script reads the key from its environment. The agent sees the name and the script’s
+            output, not the key.
+          </p>
+          <figure class="code">
+            <figcaption>
+              <span>refund.js</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>const stripeKey = process.env.STRIPE_KEY;</code></pre>
+          </figure>
+          <p>
+            You can run the same command yourself. Everything after <code>--</code> is the command
+            to run.
+          </p>
+          <h3>How Names Become Variables</h3>
+          <p>
+            The name is put in upper case, and dashes, dots and spaces become underscores. To choose
+            the variable yourself, add <code>=</code> and its name. You can pass several keys at
+            once.
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">You Write</th>
+                  <th scope="col">The Command Gets</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="You Write"><code>stripe-key</code></td>
+                  <td data-label="The Command Gets"><code>STRIPE_KEY</code></td>
+                </tr>
+                <tr>
+                  <td data-label="You Write"><code>db.url</code></td>
+                  <td data-label="The Command Gets"><code>DB_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="You Write"><code>stripe-key=API_KEY</code></td>
+                  <td data-label="The Command Gets"><code>API_KEY</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>If a key is missing or expired, CryptoFort names it and doesn’t run the command.</p>
+          <h3>What the Agent Is Allowed to Do</h3>
+          <p>
+            By default, the tools CryptoFort gives an agent only search and list, and they never
+            return a value. Each flag below adds more tools. Add one only when you need it.
+          </p>
+          <div class="flags">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Flag</th>
+                    <th scope="col">What It Allows</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-label="Flag"><code>--allow-write</code></td>
+                    <td data-label="What It Allows">
+                      Storing and changing keys, and clearing out expired ones. The agent has to be
+                      given the value, so it ends up in the chat.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td data-label="Flag"><code>--allow-secret-read</code></td>
+                    <td data-label="What It Allows">
+                      Reading a value directly. It is then saved in the chat history.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td data-label="Flag"><code>--allow-delete</code></td>
+                    <td data-label="What It Allows">Deleting keys. There is no undo.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p>
+            The flags don’t limit the terminal. An agent that can run commands there can also use
+            <code>cryptofort</code> itself, including <code>remove</code>.
+          </p>
+          <p>
+            Flags go after <code>mcp</code> in the client’s configuration. In Claude Code, replace
+            the entry setup made:
+          </p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>claude mcp remove --scope user cryptofort
+claude mcp add --scope user cryptofort -- npx -y cryptofort@latest mcp --allow-write</code></pre>
+          </figure>
+          <p>On Windows, put <code>cmd /c</code> before <code>npx</code> in the second command.</p>
+        </section>
+        <section id="back-up">
+          <h2>Back Up and Restore</h2>
+          <p>A backup has two parts, and you need both.</p>
+          <ol>
+            <li>
+              <strong>The master key.</strong> Run this in your own terminal and save what it prints
+              in a password manager or somewhere else off this computer. It prints only in a
+              terminal, not into a pipe or a file.
+              <figure class="code">
+                <figcaption>
+                  <span>Terminal</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre tabindex="0"><code>npx cryptofort@latest key</code></pre>
+              </figure>
+            </li>
+            <li>
+              <strong>The vault.</strong> Copy <code>~/.cryptofort/vault.db</code> while nothing is
+              changing the vault. Copy it again whenever you add keys. The values inside are
+              encrypted, but names and descriptions aren’t. If you use
+              <a href="#databases">another database</a>, back up that database instead.
+            </li>
+          </ol>
+          <p>Keep the two in different places. Anyone who has both can read everything.</p>
+          <h3>Restore, or Move to a New Computer</h3>
+          <ol>
+            <li>
+              Before running setup, create a <code>.cryptofort</code> folder in your home folder and
+              copy <code>vault.db</code> into it.
+            </li>
+            <li>
+              Create a file named <code>env</code> beside it with these lines, using your own path
+              and key:
+              <figure class="code">
+                <figcaption>
+                  <span>~/.cryptofort/env</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre tabindex="0"><code>CRYPTOFORT_ADAPTER=sqlite
+CRYPTOFORT_SQLITE_PATH='/Users/you/.cryptofort/vault.db'
+CRYPTOFORT_MASTER_KEY=your-saved-master-key</code></pre>
+              </figure>
+            </li>
+            <li>
+              On macOS or Linux, make the file private. CryptoFort won’t open it otherwise.
+              <figure class="code">
+                <figcaption>
+                  <span>Terminal</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre tabindex="0"><code>chmod 600 ~/.cryptofort/env</code></pre>
+              </figure>
+            </li>
+            <li>
+              Run setup. It finds the vault, moves the key into the keychain if there is one, and
+              connects your clients.
+              <figure class="code">
+                <figcaption>
+                  <span>Terminal</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre tabindex="0"><code>npx cryptofort@latest setup</code></pre>
+              </figure>
+            </li>
+            <li>
+              Check that a key opens. This prints <code>true</code> if it does:
+              <figure class="code">
+                <figcaption>
+                  <span>Terminal</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre
+                  tabindex="0"
+                ><code>npx cryptofort@latest run stripe-key -- node -p "Boolean(process.env.STRIPE_KEY)"</code></pre>
+              </figure>
+            </li>
+          </ol>
+        </section>
+        <section id="limits">
+          <h2>What It Doesn’t Protect</h2>
+          <p>
+            CryptoFort keeps the values of your keys out of chat histories and command lines, and
+            encrypts them where they are stored. It has limits you should know about.
+          </p>
+          <ul>
+            <li>
+              <strong>A command can print its key.</strong> An agent that writes its own command
+              could print the value and read it. CryptoFort suits scripts you trust.
+            </li>
+            <li>
+              <strong>Only the value is encrypted.</strong> Names, descriptions, providers and tags
+              are plain text. Never put a secret in them.
+            </li>
+            <li>
+              <strong>Your account is the boundary.</strong> Any program running as you can use the
+              vault. Namespaces organize keys; they don’t restrict who can read them.
+            </li>
+            <li>
+              <strong>A lost master key can’t be recovered.</strong> Without a backup of it, you
+              would have to get new keys from every provider.
+            </li>
+            <li>
+              <strong>A leaked key has to be replaced.</strong> Deleting it here doesn’t cancel it.
+              Make a new one at the provider. If the master key leaks, replace every key in the
+              vault.
+            </li>
+          </ul>
+        </section>
+        <section id="databases">
+          <h2>Use Another Database</h2>
+          <p>
+            Setup keeps the vault in a SQLite file, which suits one computer. Use a database server
+            to share one vault between computers. This example uses PostgreSQL.
+          </p>
+          <ol>
+            <li>Run setup once, so there is a master key and a settings file.</li>
+            <li>
+              In <code>~/.cryptofort/env</code>, replace the <code>CRYPTOFORT_ADAPTER</code> and
+              <code>CRYPTOFORT_SQLITE_PATH</code> lines. Leave the line that starts
+              <code>CRYPTOFORT_KEYCHAIN</code> or <code>CRYPTOFORT_MASTER_KEY</code> alone, because
+              it leads to your master key.
+              <figure class="code">
+                <figcaption>
+                  <span>~/.cryptofort/env</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre tabindex="0"><code>CRYPTOFORT_ADAPTER=postgres
+CRYPTOFORT_POSTGRES_URL=postgres://user:password@host:5432/database</code></pre>
+              </figure>
+            </li>
+            <li>
+              Name the database package in every command, as here. Run the command from a folder
+              that doesn’t have that package installed, or CryptoFort won’t find it.
+              <figure class="code">
+                <figcaption>
+                  <span>Terminal</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre
+                  tabindex="0"
+                ><code>npx -y -p cryptofort@latest -p postgres cryptofort add stripe-key</code></pre>
+              </figure>
+            </li>
+            <li>
+              Connect your agent the same way. The entry setup made doesn’t include the package, so
+              replace it. In Claude Code, with <code>cmd /c</code> before <code>npx</code> on
+              Windows:
+              <figure class="code">
+                <figcaption>
+                  <span>Terminal</span
+                  ><button type="button" class="copy">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                    ><span>Copy</span>
+                  </button>
+                </figcaption>
+                <pre tabindex="0"><code>claude mcp remove --scope user cryptofort
+claude mcp add --scope user cryptofort -- npx -y -p cryptofort@latest -p postgres cryptofort mcp</code></pre>
+              </figure>
+            </li>
+          </ol>
+          <p>
+            The table is created on first use. Keys already in the SQLite vault don’t move, so add
+            them again. The agent is told to use the plain command, so tell it to use the longer one
+            from step 3, with <code>run</code> in place of <code>add</code>. With PostgreSQL,
+            notices ending in “already exists, skipping” are normal.
+          </p>
+          <p>
+            To share the vault, give the other computer the same settings with
+            <code>CRYPTOFORT_MASTER_KEY</code> set to the master key. Make the file private as in
+            <a href="#back-up">Back Up and Restore</a>, then follow steps 3 and 4 there.
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Database</th>
+                  <th scope="col">Adapter</th>
+                  <th scope="col">Package</th>
+                  <th scope="col">Settings</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="Database">PostgreSQL</td>
+                  <td data-label="Adapter"><code>postgres</code></td>
+                  <td data-label="Package"><code>postgres</code></td>
+                  <td data-label="Settings"><code>CRYPTOFORT_POSTGRES_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="Database">MySQL</td>
+                  <td data-label="Adapter"><code>mysql</code></td>
+                  <td data-label="Package"><code>mysql2</code></td>
+                  <td data-label="Settings"><code>CRYPTOFORT_MYSQL_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="Database">MariaDB</td>
+                  <td data-label="Adapter"><code>mariadb</code></td>
+                  <td data-label="Package"><code>mysql2</code></td>
+                  <td data-label="Settings"><code>CRYPTOFORT_MARIADB_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="Database">SQL Server</td>
+                  <td data-label="Adapter"><code>sqlserver</code></td>
+                  <td data-label="Package"><code>mssql</code></td>
+                  <td data-label="Settings"><code>CRYPTOFORT_SQLSERVER_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="Database">Oracle</td>
+                  <td data-label="Adapter"><code>oracle</code></td>
+                  <td data-label="Package"><code>oracledb</code></td>
+                  <td data-label="Settings">
+                    <code>CRYPTOFORT_ORACLE_USER</code><br /><code>CRYPTOFORT_ORACLE_PASSWORD</code
+                    ><br /><code>CRYPTOFORT_ORACLE_CONNECT_STRING</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td data-label="Database">MongoDB</td>
+                  <td data-label="Adapter"><code>mongodb</code></td>
+                  <td data-label="Package"><code>mongodb</code></td>
+                  <td data-label="Settings"><code>CRYPTOFORT_MONGODB_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="Database">Redis</td>
+                  <td data-label="Adapter"><code>redis</code></td>
+                  <td data-label="Package"><code>redis</code></td>
+                  <td data-label="Settings"><code>CRYPTOFORT_REDIS_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="Database">Elasticsearch</td>
+                  <td data-label="Adapter"><code>elasticsearch</code></td>
+                  <td data-label="Package"><code>@elastic/elasticsearch</code></td>
+                  <td data-label="Settings"><code>CRYPTOFORT_ELASTICSEARCH_URL</code></td>
+                </tr>
+                <tr>
+                  <td data-label="Database">DynamoDB</td>
+                  <td data-label="Adapter"><code>dynamodb</code></td>
+                  <td data-label="Package"><code>@aws-sdk/client-dynamodb</code></td>
+                  <td data-label="Settings">The usual <code>AWS_</code> variables</td>
+                </tr>
+                <tr>
+                  <td data-label="Database">Supabase</td>
+                  <td data-label="Adapter"><code>supabase</code></td>
+                  <td data-label="Package"><code>@supabase/supabase-js</code></td>
+                  <td data-label="Settings">
+                    <code>SUPABASE_URL</code><br /><code>SUPABASE_SERVICE_ROLE_KEY</code><br /><code
+                      >CRYPTOFORT_SUPABASE_DB_URL</code
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Elasticsearch also takes <code>CRYPTOFORT_ELASTICSEARCH_API_KEY</code> if it needs one.
+            On Supabase, <code>CRYPTOFORT_SUPABASE_DB_URL</code> is only needed the first time, to
+            create the table. Redis must save its data to disk and never delete keys to free memory
+            (<code>noeviction</code>).
+          </p>
+        </section>
+        <section id="library">
+          <h2>Use the Node.js Library</h2>
+          <p>An app can open a vault directly.</p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>npm install cryptofort</code></pre>
+          </figure>
+          <p>
+            Make a master key once and keep it in <code>CRYPTOFORT_MASTER_KEY</code>, outside your
+            code:
+          </p>
+          <figure class="code">
+            <figcaption>
+              <span>Terminal</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre
+              tabindex="0"
+            ><code>node -e "import('cryptofort').then((c) =&gt; console.log(c.generateKey()))"</code></pre>
+          </figure>
+          <figure class="code">
+            <figcaption>
+              <span>app.mjs</span
+              ><button type="button" class="copy">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                ><span>Copy</span>
+              </button>
+            </figcaption>
+            <pre tabindex="0"><code>import { Crypto, SqliteAdapter, Vault } from 'cryptofort';
+
+const adapter = new SqliteAdapter('vault.db');
+await adapter.init();
+
+const vault = new Vault({
+  adapter,
+  crypto: new Crypto({ key: process.env.CRYPTOFORT_MASTER_KEY }),
+});
+
+await vault.put({
+  name: 'stripe-key',
+  secret: 'made-up-value',
+  provider: 'stripe',
+  expiresAt: '2030-01-01T00:00:00Z',
+});
+
+console.log(await vault.search('stripe'));
+console.log(await vault.get('stripe-key'));</code></pre>
+          </figure>
+          <p>
+            <code>search</code> and <code>list</code> return names and details without values.
+            <code>get</code> returns the value, or <code>null</code> if the key is missing or
+            expired. <code>expiresAt</code> is optional.
+          </p>
+          <p>
+            The library doesn’t read <code>~/.cryptofort/env</code>, so it opens only the vault you
+            pass it.
+          </p>
+        </section>
+        <section id="problems">
+          <h2>Fix Common Problems</h2>
+          <dl>
+            <dt>The agent can’t find CryptoFort</dt>
+            <dd>
+              Restart the client after setup. If it still isn’t there, run setup again and read
+              which clients it lists.
+            </dd>
+            <dt>“there is no vault yet”</dt>
+            <dd>Run <code>npx cryptofort@latest setup</code>.</dd>
+            <dt>“the vault holds no …”</dt>
+            <dd>
+              Check the name with <code>npx cryptofort@latest list</code>. If the part before the
+              slash isn’t <code>default</code>, add <code>--namespace</code> with it.
+            </dd>
+            <dt>“could not read the master key from this computer’s keychain”</dt>
+            <dd>
+              Unlock the keychain and try again from a signed-in session. Over SSH the keychain is
+              often locked.
+            </dd>
+            <dt>“can be read by other users”</dt>
+            <dd>
+              Run <code>chmod 600 ~/.cryptofort/env</code>. If someone else could have read the
+              file, treat the master key as leaked.
+            </dd>
+            <dt>“this store needs the … package”</dt>
+            <dd>Follow steps 3 and 4 in <a href="#databases">Use Another Database</a>.</dd>
+            <dt>“this shell already sets CRYPTOFORT_ variables”</dt>
+            <dd>
+              Setup won’t run while they are set, because they point at another vault. Unset them,
+              or keep using that vault.
+            </dd>
+          </dl>
+          <p>
+            For every command and option, run <code>npx cryptofort@latest --help</code>. For
+            anything else,
+            <a href="https://github.com/bradley-t-t/cryptofort/issues">open an issue</a>, and never
+            include a key. Report a security problem through a
+            <a href="https://github.com/bradley-t-t/cryptofort/security/advisories/new"
+              >private advisory</a
+            >.
+          </p>
+        </section>
+      </main>
+    </div>
+    <script>
+      const copyIcon = document.querySelector('.copy svg')?.outerHTML;
+      const checkIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">  <path d="M20 6 9 17l-5-5" /></svg>`;
+      for (const button of document.querySelectorAll('.copy')) {
+        button.addEventListener('click', async () => {
+          const text = button.closest('.code').querySelector('code').textContent;
+          try {
+            await navigator.clipboard.writeText(text);
+            button.innerHTML = `${checkIcon}<span>Copied</span>`;
+          } catch {
+            button.innerHTML = `${copyIcon}<span>Copy Failed</span>`;
+          }
+          setTimeout(() => (button.innerHTML = `${copyIcon}<span>Copy</span>`), 1600);
+        });
+      }
+      const links = new Map(
+        [...document.querySelectorAll('nav a')].map((a) => [a.hash.slice(1), a]),
+      );
+      const sections = [...document.querySelectorAll('section')];
+      function markCurrent() {
+        const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+        const current = atEnd
+          ? sections.at(-1)
+          : sections.findLast((s) => s.getBoundingClientRect().top < 120);
+        for (const [id, link] of links) link.toggleAttribute('aria-current', id === current?.id);
+      }
+      addEventListener('scroll', markCurrent, { passive: true });
+      markCurrent();
+    </script>
+  </body>
+</html>
