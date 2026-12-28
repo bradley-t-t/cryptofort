@@ -126,7 +126,7 @@
     "@aws-sdk/client-dynamodb": "^3.1197.0",
     "@elastic/elasticsearch": "^9.6.1",
     "@eslint/js": "^10.0.1",
-    "@supabase/supabase-js": "^2.106.2",
+    "@supabase/supabase-js": "^2.121.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/mssql": "^12.3.2",
     "@types/node": "^26",
