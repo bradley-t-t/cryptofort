@@ -139,7 +139,7 @@
     "mongodb": "^8.0.0",
     "mssql": "^12.8.9",
     "mysql2": "^3.27.0",
-    "oracledb": "^26.1.0",
+    "oracledb": "^26.2.0",
     "postgres": "^4.1.1",
     "prettier": "^3.9.6",
     "redis": "^6.4.0",
