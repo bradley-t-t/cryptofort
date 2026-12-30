@@ -37,7 +37,8 @@
 - With no usable keychain, as on a server or over SSH, setup says so and keeps the key in
   `~/.cryptofort/env`. Running setup again moves it once a keychain is there.
 - A server with no read or write permission never asks the keychain for the key.
-- `cryptofort key` prints the key only to a terminal, so an agent's captured output never holds it.
+- `cryptofort key` prints the key only to a terminal, which keeps it out of ordinary captured output. A
+  program that fakes a terminal, such as `script`, can still capture it.
 
 ## Key ids and rotation
 
